@@ -167,7 +167,7 @@ class MediaRepository(
 
     /** Stores a browse result under [prefix] (TTL + selection scoped). */
     internal fun rawCache(prefix: String, items: List<JellyfinItem>) {
-        LibraryCache.put(prefix, items)
+        if (items !is IndexAnswer) LibraryCache.put(prefix, items)
     }
 
     /** Smart playlists exist only here: their ids must never reach the server. */
@@ -192,7 +192,7 @@ class MediaRepository(
         }
         val result = index()?.browse(query) ?: LibraryFilter.queryItems(api(), uid, query)
         if (cachePrefix != null && result.items.isNotEmpty()) {
-            LibraryCache.put(cachePrefix, result.items)
+            rawCache(cachePrefix, result.items)
         }
         result
     }
@@ -452,7 +452,12 @@ class MediaRepository(
         val order = if (desc) "Descending" else "Ascending"
         val index = index()
         val revision = index?.revision?.value
+        val favoriteWrites = index?.favoriteWrites
         var indexed = false
+        // A like stored during the read evicted this list before it was put there.
+        fun dropIfOutdated() {
+            if (indexed && favoriteWrites != index?.favoriteWrites) PagedLibrary.evictWhere { it.startsWith(key) }
+        }
         suspend fun fetchPage(offset: Int): ItemsResponse = index
             ?.libraryPage(kind, sortBy, desc, likedOnly, atmos, letter, offset, limit)
             .also { indexed = it != null } ?: when {
@@ -499,6 +504,7 @@ class MediaRepository(
             val items = merged.toDomainItems()
             val total = items.size + remaining
             PagedLibrary.put(key, merged, total, nextStartIndex = nextStartIndex)
+            dropIfOutdated()
             if (!indexed) rawCache(key, merged.take(60))
             return@withContext MediaPage(items = items, total = total)
         }
@@ -513,6 +519,7 @@ class MediaRepository(
         }
         // A sync that landed during the read makes this page old already.
         rawStorePage(key, merged, total, requiresRefresh = indexed && revision != index?.revision?.value)
+        dropIfOutdated()
         if (!indexed) rawCache(key, merged.take(60))
         MediaPage(items = merged.toDomainItems(), total = total)
     }
@@ -674,9 +681,12 @@ class MediaRepository(
 
     suspend fun toggleFavorite(item: MediaItem): Boolean? = withContext(Dispatchers.IO) {
         val uid = userId() ?: return@withContext null
-        Favorites.toggle(api(), uid, item).also {
-            // After a failure too: a sync may have stored the optimistic value meanwhile.
-            if (uid == userId()) index()?.setFavorite(item.id, Favorites.isFavorite(item))
+        suspend fun store(favorite: Boolean) {
+            if (uid == userId()) index()?.setFavorite(item.id, favorite)
+        }
+        Favorites.toggle(api(), uid, item, ::store).also {
+            // A sync may have stored the optimistic value meanwhile.
+            if (it == null) store(Favorites.isFavorite(item))
         }
     }
 

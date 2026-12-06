@@ -506,6 +506,13 @@ every five minutes. Jellyfin 12.4 reports new and edited items (`minDateLastSave
 deletions, and not the favourites or plays of other clients, so a refresh also reads the
 liked ids and the latest plays, and compares totals; an unexplained total starts an id
 reconciliation. Every seven days, and on **Refresh library now**, everything is read again.
+A total that moves between two pages, or a missing id the server still answers for, means the
+listing skipped rows: the ids are listed again, and nothing is deleted until a listing is whole.
+
+A toggle made in Aura wins over the server's like only while it is in flight or if it is newer
+than the sync. Index answers are not put into `LibraryCache`; a sync that changed something
+evicts the playlist, genre and tab lists there. Random lists survive a sync and only lose
+deleted items.
 
 Ordering uses the server's own `SortName` and its tie rules. Known differences: a play count
 reset or a replaced cover made elsewhere can take until the next full pass; search does not

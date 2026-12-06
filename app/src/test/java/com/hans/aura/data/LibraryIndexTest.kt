@@ -10,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -208,7 +209,292 @@ class LibraryIndexTest {
         assertEquals("b", ids(sortBy = "PlayCount", desc = true)!!.first())
     }
 
+    private fun FakeLibraryServer.Call.isListing() =
+        types.startsWith("Audio,") && ids == null && filters == null && since == null && limit == LibraryIndexSync.PAGE
+
+    private fun largeLibrary() =
+        repeat(LibraryIndexSync.PAGE + 5) { server.track("t%04d".format(it), sortName = "%04d".format(it)) }
+
+    private fun onServer() = server.rows.values.map { it.item }.filter { it.type == "Audio" }
+        .sortedBy { it.sortName }.map { it.id }
+
+    /** Runs [change] once, between the first and the second page of the next unfiltered listing. */
+    private fun betweenPages(change: () -> Unit) {
+        var done = false
+        server.onPage = {
+            if (!done && it.isListing() && it.startIndex == 0) {
+                done = true
+                change()
+            }
+        }
+    }
+
+    @Test
+    fun `a deletion between two pages of a full pass does not cost a live item`() = runBlocking {
+        largeLibrary()
+        betweenPages { server.rows.remove("t0000") }
+        sync()
+        assertEquals("first sync", onServer(), ids(limit = 1000))
+
+        later()
+        betweenPages { server.rows.remove("t0001") }
+        sync(force = true)
+        assertEquals("later full pass", onServer(), ids(limit = 1000))
+    }
+
+    @Test
+    fun `a deletion hidden by an addition does not cost a live item`() = runBlocking {
+        largeLibrary()
+        sync()
+        later()
+        betweenPages {
+            server.rows.remove("t0000")
+            server.track("z", sortName = "z")
+        }
+        sync(force = true)
+        assertEquals(onServer(), ids(limit = 1000))
+    }
+
+    @Test
+    fun `a deletion between two pages of a reconciliation does not cost a live item`() = runBlocking {
+        largeLibrary()
+        sync()
+        later()
+        server.rows.remove("t0000")
+        betweenPages { server.rows.remove("t0001") }
+        sync()
+        assertEquals(onServer(), ids(limit = 1000))
+    }
+
+    @Test
+    fun `while the library keeps changing nothing is dropped and the next refresh repairs it`() = runBlocking {
+        repeat(2) { page -> repeat(LibraryIndexSync.PAGE) { i -> "t%04d".format(page * LibraryIndexSync.PAGE + i).let { server.track(it, sortName = it) } } }
+        sync()
+        later()
+        var next = 0
+        server.onPage = { if (it.isListing() && it.startIndex == 0) server.rows.remove("t%04d".format(next++)) }
+        sync(force = true)
+        assertTrue("every live item is still there", ids(limit = 1000)!!.containsAll(onServer()))
+
+        server.onPage = {}
+        later()
+        sync()
+        assertEquals(onServer(), ids(limit = 1000))
+    }
+
+    @Test
+    fun `an item that left the visible libraries goes although its id still resolves`() = runBlocking {
+        Prefs.knownLibraries = listOf(LibraryRef("music", "Music", "music"), LibraryRef("kids", "Kids", "music"))
+        Prefs.hiddenLibraries = setOf("kids")
+        server.track("a"); server.track("b")
+        sync()
+        later()
+        server.track("a", library = "kids")
+        sync()
+        assertEquals(listOf("b"), ids())
+    }
+
+    @Test
+    fun `edits behind a shifted page are asked for again`() = runBlocking {
+        largeLibrary()
+        server.clock += TimeUnit.DAYS.toMillis(1)
+        now = server.clock
+        sync()
+        later()
+        server.rows.values.forEach { row ->
+            row.item = row.item.copy(name = "New ${row.item.id}")
+            // Long enough ago to be outside the overlap of the refresh after this one.
+            row.savedAt = server.clock - TimeUnit.MINUTES.toMillis(30)
+        }
+        var done = false
+        server.onPage = { if (!done && it.since != null && it.startIndex == 0) { done = true; server.rows.remove("t0000") } }
+        sync()
+        server.onPage = {}
+        later()
+        sync()
+        val names = index.libraryPage("Tracks", "SortName", false, false, false, null, 0, 1000)!!.items.map { it.name }
+        assertEquals(emptyList<String>(), names.filterNot { it.startsWith("New ") })
+    }
+
+    @Test
+    fun `likes behind a shifted page are kept`() = runBlocking {
+        largeLibrary()
+        server.rows.keys.toList().forEach { id -> server.userData(id) { it.copy(isFavorite = true) } }
+        sync()
+        later()
+        var done = false
+        server.onPage = {
+            if (!done && it.filters == "IsFavorite" && it.startIndex == 0) {
+                done = true
+                server.userData("t0000") { data -> data.copy(isFavorite = false) }
+            }
+        }
+        sync()
+        assertTrue("t0300" in ids(liked = true, limit = 1000)!!)
+        later()
+        sync()
+        assertEquals(onServer() - "t0000", ids(liked = true, limit = 1000))
+    }
+
+    @Test
+    fun `a manual refresh during an ordinary one runs after it`() = runBlocking {
+        server.track("a")
+        sync()
+        later()
+        val reached = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        server.onPage = { if (reached.complete(Unit)) release.await() }
+        server.calls.clear()
+        index.refresh()
+        withTimeout(5_000) { reached.await() }
+        index.refresh(force = true)
+        index.refresh(force = true)
+        release.complete(Unit)
+        withTimeout(20_000) { index.running!!.join() }
+        assertEquals("one full listing", 1, server.calls.count { it.isListing() })
+
+        server.calls.clear()
+        sync(force = true)
+        assertEquals("the next one is not mistaken for it", 1, server.calls.count { it.isListing() })
+    }
+
+    @Test
+    fun `what a failed refresh stored is published`() = runBlocking {
+        server.track("a")
+        sync()
+        later()
+        server.track("b")
+        server.failWhen = { it.filters == "IsFavorite" }
+        val before = index.revision.value
+        sync()
+        assertEquals(LibraryIndex.Status.Failed(ready = true), index.status.value)
+        assertEquals(before + 1, index.revision.value)
+    }
+
     // ---- Local changes --------------------------------------------------------
+
+    @Test
+    fun `a like changed on another client after a toggle here is taken over`() = runBlocking {
+        server.track("a"); server.track("b", favorite = true)
+        sync()
+        Favorites.adopt("a", true); index.setFavorite("a", true)
+        Favorites.adopt("b", false); index.setFavorite("b", false)
+        server.userData("a") { it.copy(isFavorite = true) }
+        server.userData("b") { it.copy(isFavorite = false) }
+        later()
+        sync()
+        assertEquals(listOf("a"), ids(liked = true))
+
+        server.userData("a") { it.copy(isFavorite = false) }
+        server.userData("b") { it.copy(isFavorite = true) }
+        later()
+        sync()
+        assertEquals(listOf("b"), ids(liked = true))
+        assertFalse("the heart follows", Favorites.isFavorite("a"))
+        assertNull(Favorites.overrideFor("b"))
+    }
+
+    @Test
+    fun `a toggle still on its way to the server wins over a sync started after it`() = runBlocking {
+        server.track("a")
+        sync()
+        later()
+        val sent = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        val slow = object : JellyfinApi by server {
+            override suspend fun markFavorite(itemId: String, userId: String): retrofit2.Response<UserData> {
+                sent.complete(Unit)
+                answer.await()
+                return retrofit2.Response.success(UserData(isFavorite = true))
+            }
+        }
+        val toggle = launch(Dispatchers.IO) { Favorites.toggle(slow, "anna", server.rows.getValue("a").item.toDomainItem()!!) }
+        withTimeout(5_000) { sent.await() }
+        sync(force = true)
+        assertEquals(true, Favorites.overrideFor("a"))
+        assertEquals(listOf("a"), ids(liked = true))
+        answer.complete(Unit)
+        toggle.join()
+    }
+
+    private val likedKey = "lib_liked:anna:SortName:false"
+    private suspend fun MediaRepository.liked() =
+        libraryPage(likedKey, "Tracks", "SortName", false, true, false, null, 0, 60, true).items.map { it.id }
+
+    @Test
+    fun `a Liked list read before the like is stored is not kept`() = runBlocking {
+        MockWebServer().use { web ->
+            server.track("a")
+            sync()
+            val real = db.libraryIndexDao()
+            lateinit var media: MediaRepository
+            var early: List<String>? = null
+            media = repository(web, newIndex(object : LibraryIndexDao by real {
+                override fun setFavorite(scopeId: Long, id: String, favorite: Boolean) {
+                    early = runBlocking { media.liked() }
+                    real.setFavorite(scopeId, id, favorite)
+                }
+            }))
+            assertEquals(true, media.toggleFavorite(server.rows.getValue("a").item.toDomainItem()!!))
+            assertEquals(emptyList<String>(), early)
+            assertNull(PagedLibrary.get(likedKey))
+            assertEquals(listOf("a"), media.liked())
+        }
+    }
+
+    @Test
+    fun `a Liked list whose read a like overtakes is not kept`() = runBlocking {
+        MockWebServer().use { web ->
+            server.track("a", favorite = true); server.track("b")
+            sync()
+            val real = db.libraryIndexDao()
+            lateinit var media: MediaRepository
+            var overtaken = false
+            media = repository(web, newIndex(object : LibraryIndexDao by real {
+                override fun load(pks: List<Long>): List<IndexedItem> = real.load(pks).also {
+                    if (!overtaken) {
+                        overtaken = true
+                        runBlocking { media.toggleFavorite(server.rows.getValue("b").item.toDomainItem()!!) }
+                    }
+                }
+            }))
+            media.liked()
+            assertNull(PagedLibrary.get(likedKey))
+            assertEquals(listOf("a", "b"), media.liked())
+        }
+    }
+
+    @Test
+    fun `an edit landing while older playlist rows are stored keeps them hidden`() = runBlocking {
+        server.track("a"); server.track("b")
+        server.playlist("p", "a")
+        val real = db.libraryIndexDao()
+        var edited = false
+        var shown: List<JellyfinItem>? = null
+        lateinit var racing: LibraryIndex
+        racing = newIndex(object : LibraryIndexDao by real {
+            override fun replaceEntries(scopeId: Long, playlistId: String, rows: List<IndexPlaylistEntry>) {
+                if (!edited) {
+                    edited = true
+                    server.playlists["p"] = mutableListOf("b")
+                    racing.playlistChanged("p")
+                }
+                real.replaceEntries(scopeId, playlistId, rows)
+            }
+            // The refetch starts with this: the last moment the old rows could be read.
+            override fun deleteEntries(scopeId: Long, playlistId: String) {
+                real.updateScope(real.scope("http://server|anna|*")!!.copy(ready = true))
+                shown = runBlocking { racing.playlistItems("p") }
+                real.deleteEntries(scopeId, playlistId)
+            }
+        })
+        racing.refresh()
+        withTimeout(20_000) { racing.running!!.join() }
+        withTimeout(5_000) { while (racing.playlistItems("p") == null) delay(10) }
+        assertTrue(edited)
+        assertNull(shown)
+        assertEquals(listOf("b"), racing.playlistItems("p")!!.map { it.id })
+    }
 
     @Test
     fun `a like during a sync is not undone by the older page`() = runBlocking {
@@ -451,6 +737,69 @@ class LibraryIndexTest {
             enabled = false
             assertEquals(listOf("from-server"), media.tracks())
             assertEquals(listOf("from-server"), media.search("alpha").items.map { it.id })
+        }
+    }
+
+    @Test
+    fun `playlist and genre pages from the index are not cached and older ones go with a change`() = runBlocking {
+        MockWebServer().use { web ->
+            server.track("a", genres = listOf("Rock")); server.track("b")
+            server.playlist("p", "a", "b")
+            later()
+            sync()
+            val media = repository(web, index)
+            media.rawCache("col:p", media.rawPlaylistItems("p"))
+            val genre = LibraryFilter.ItemsQuery(includeItemTypes = "Audio", genres = "Rock")
+            media.rawCache("genre_tracks:Rock", media.rawBrowse(genre, cachePrefix = "genre_tracks:Rock").items)
+            assertNull(LibraryCache.peek("col:p"))
+            assertNull(LibraryCache.peek("genre_tracks:Rock"))
+
+            val old = listOf(Fixtures.item("old"))
+            val stale = listOf("col:p", "genre_tracks:Rock", "genre_albums:Rock", "genres:anna")
+            (stale + "home_recent:anna").forEach { media.rawCache(it, old) }
+            later()
+            // Only the order differs: the playlist item itself looks the same.
+            server.playlists["p"] = mutableListOf("b", "a")
+            server.rows.getValue("p").savedAt = server.clock
+            sync()
+            stale.forEach { assertNull(it, LibraryCache.peek(it)) }
+            assertEquals(old, LibraryCache.peek("home_recent:anna"))
+        }
+    }
+
+    @Test
+    fun `a Random list survives a sync and only loses what was deleted`() = runBlocking {
+        MockWebServer().use { web ->
+            repeat(50) { server.track("t$it") }
+            later()
+            sync()
+            val media = repository(web, index)
+            suspend fun page(kind: String, start: Int, replace: Boolean) = media.libraryPage(
+                "lib_${kind.lowercase()}:anna:Random:false", kind, "Random", false, false, false, null, start, 10, replace
+            ).items.map { it.id }
+            page("Tracks", 0, true)
+            val first = page("Tracks", 10, false)
+            // Another tab's Random order must not replace this one.
+            page("Artists", 0, true)
+
+            later()
+            server.rows.remove(first[3])
+            val unseen = server.rows.values.map { it.item }.first { it.type == "Audio" && it.id !in first }.id
+            server.rows.remove(unseen)
+            server.track("new")
+            sync()
+            val kept = PagedLibrary.get("lib_tracks:anna:Random:false")!!
+            assertEquals(first - first[3], kept.items.map { it.id })
+
+            var shown = kept.items.map { it.id }
+            while (shown.size < PagedLibrary.get("lib_tracks:anna:Random:false")!!.total) {
+                val more = page("Tracks", shown.size, false)
+                assertEquals(shown, more.take(shown.size))
+                if (more.size == shown.size) break
+                shown = more
+            }
+            assertEquals((0 until 50).map { "t$it" }.toSet() - first[3] - unseen, shown.toSet())
+            assertEquals(shown.size, shown.toSet().size)
         }
     }
 
