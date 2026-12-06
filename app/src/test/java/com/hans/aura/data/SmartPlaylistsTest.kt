@@ -123,6 +123,25 @@ class SmartPlaylistsTest {
     }
 
     @Test
+    fun `a card shows covers of different albums and keeps them`() = runBlocking {
+        for (n in 1..6) for (side in listOf("a", "b")) {
+            server.track("$n$side", album = "Album $n", genres = listOf(if (n == 1) "Solo" else "Many"))
+            server.put(server.rows.getValue("$n$side").item.copy(albumPrimaryImageTag = "tag$n"))
+        }
+        server.track("bare", album = "No cover", genres = listOf("Bare"))
+        sync()
+        suspend fun covers(genre: String) = index.smartCovers(
+            SmartPlaylist("smart:x", "X", SmartRules(listOf(rule(SmartField.GENRE, text = genre)), sort = SmartSort.RANDOM))
+        )!!
+        val many = covers("Many")
+        assertEquals(4, many.map { it.itemId }.toSet().size)
+        assertTrue(many.none { it.tag == "tag1" })
+        repeat(5) { assertEquals(many, covers("Many")) }
+        assertEquals(listOf("tag1"), covers("Solo").map { it.tag })
+        assertTrue(covers("Bare").isEmpty())
+    }
+
+    @Test
     fun `ready made playlists find their tracks`() = runBlocking {
         library()
         val found = store.all().associate { p -> p.name to index.smartTracks(p.rules)!!.map { it.id } }
