@@ -35,6 +35,18 @@ object PagedLibrary {
         store.keys.filter(predicate).forEach { store.remove(it) }
     }
 
+    /** Takes deleted items out of every page without moving the others or the next offset. */
+    fun removeItems(ids: Set<String>) {
+        store.keys.forEach { key ->
+            store.computeIfPresent(key) { _, page ->
+                val kept = page.items.filter { it.id !in ids }
+                val gone = page.items.size - kept.size
+                if (gone == 0) page
+                else page.copy(items = kept, total = if (page.total == Int.MAX_VALUE) page.total else page.total - gone)
+            }
+        }
+    }
+
     /** Paged lists are scoped to the library selection, same as LibraryCache. */
     private fun k(key: String): String = key + LibraryFilter.cacheSuffix()
 }

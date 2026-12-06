@@ -178,6 +178,34 @@ class SmartPlaylistsTest {
     }
 
     @Test
+    fun `saving keeps what this version cannot read`() {
+        val future = """{"id":"smart:a","name":"A","rules":{"rules":[{"field":"FROM_THE_FUTURE","x":1}]}}"""
+        val extended = """{"id":"smart:b","name":"B","rules":{},"color":"red"}"""
+        val edited = """{"id":"smart:c","name":"C","rules":{}}"""
+        Prefs.setSmartPlaylists("http://server|anna", "[$future,$extended,$edited]")
+        store.save(store.find("smart:c")!!.copy(name = "Renamed"))
+        store.duplicate("smart:c", "Copy")
+        val stored = Prefs.smartPlaylists("http://server|anna")!!
+        assertTrue(stored, future in stored)
+        assertTrue("unknown fields of untouched ones too: $stored", extended in stored)
+        assertEquals(listOf("B", "Renamed", "Copy"), store.all().map { it.name })
+
+        store.delete("smart:b")
+        assertFalse("a deletion is still one", "smart:b" in Prefs.smartPlaylists("http://server|anna")!!)
+        assertTrue(future in Prefs.smartPlaylists("http://server|anna")!!)
+    }
+
+    @Test
+    fun `damaged definitions are set aside before a new one replaces them`() {
+        Prefs.setSmartPlaylists("http://server|anna", "[{broken")
+        assertEquals(emptyList<SmartPlaylist>(), store.all())
+        assertEquals("reading changes nothing", "[{broken", Prefs.smartPlaylists("http://server|anna"))
+        store.save(SmartPlaylist("smart:new", "New", SmartRules()))
+        assertEquals(listOf("New"), store.all().map { it.name })
+        assertEquals("[{broken", Prefs.unreadableSmartPlaylists("http://server|anna"))
+    }
+
+    @Test
     fun `the repository answers for smart ids without the server`() = runBlocking {
         MockWebServer().use { web ->
             val client = JellyfinClient(context)
