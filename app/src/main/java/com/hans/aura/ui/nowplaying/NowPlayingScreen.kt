@@ -291,7 +291,9 @@ private fun NowPlayingContent(
                         ambientHidden = false
                         android.util.Log.d("AURA_NP", "ambient=off")
                         runCatching { playPauseFocus.requestFocus() }
-                        if (event.key != Key.Back) {
+                        // Back, media and volume keys do not depend on what is focused:
+                        // they must act on the first press, not only wake the controls.
+                        if (!event.nativeKeyEvent.isSystem || event.key == Key.Menu) {
                             wakeKeys.add(event.key)
                             return@onPreviewKeyEvent true
                         }

@@ -2,12 +2,18 @@ package com.hans.aura.ui.nowplaying
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -33,6 +39,7 @@ import com.hans.aura.player.controller.PlaybackController
 import com.hans.aura.ui.player.PlayerConnection
 import com.hans.aura.ui.theme.AuraTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -201,5 +208,42 @@ class Phase2ErgonomicsTest {
         compose.mainClock.advanceTimeByFrame()
         compose.onAllNodesWithText("Ambient Song").assertCountEquals(1)
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun mediaAndVolumeKeysActOnTheFirstPressInAmbientMode() {
+        val app = ApplicationProvider.getApplicationContext<AuraApp>()
+        app.jellyfin.auth.installSession(Session("http://example.test", "user", "test", "token", "device"))
+        shadowOf(app).declareComponentUnbindable(ComponentName(app, PlaybackService::class.java))
+        val player = PlayerConnection(app, app.jellyfin) { app.jellyfin.auth.session }
+        ReflectionHelpers.getField<MutableStateFlow<com.hans.aura.model.Track?>>(player, "_currentItem").value =
+            Fixtures.domainTrack("Ambient Song")
+        ReflectionHelpers.getField<MutableStateFlow<Boolean>>(player, "_isPlaying").value = true
+        // Keys the screen leaves alone go on to the system, which owns media and volume.
+        val passedOn = mutableListOf<Key>()
+
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AuraTheme {
+                Box(Modifier.onKeyEvent { if (it.type == KeyEventType.KeyDown) passedOn += it.key; false }) {
+                    NowPlayingScreen(app = app, player = player, onBack = {}, onOpenQueue = {})
+                }
+            }
+        }
+        val keys = listOf(Key.MediaNext, Key.MediaPause, Key.MediaPlayPause, Key.VolumeUp)
+        for (key in keys) {
+            compose.mainClock.advanceTimeBy(500, ignoreFrameDuration = true)
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(6_500, ignoreFrameDuration = true)
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(400, ignoreFrameDuration = true)
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodesWithText("Ambient Song").assertCountEquals(2)
+            compose.onNodeWithContentDescription("Pause").performKeyInput { pressKey(key) }
+            compose.mainClock.advanceTimeBy(400, ignoreFrameDuration = true)
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodesWithText("Ambient Song").assertCountEquals(1)
+        }
+        assertEquals(keys, passedOn)
     }
 }
