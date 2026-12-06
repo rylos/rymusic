@@ -21,6 +21,7 @@ import com.hans.aura.BuildConfig
 import com.hans.aura.R
 import com.hans.aura.data.APP_NAME
 import com.hans.aura.data.AuthStore
+import com.hans.aura.data.Prefs
 import com.hans.aura.data.ResumePoints
 import com.hans.aura.model.Track
 import com.hans.aura.data.Session
@@ -70,7 +71,8 @@ class PlaybackService : MediaSessionService() {
         // Unity gain, always: downmixing/attenuating in the player would apply
         // digital volume to the E-AC-3 JOC bitstream before the AVR sees it.
         // Level belongs to the receiver, so re-assert it on every track change
-        // in case a platform path (audio focus duck) left it lowered.
+        // in case a platform path (audio focus duck) left it lowered. Volume
+        // normalization works on PCM inside the sink and never touches this.
         player.volume = 1f
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
@@ -173,6 +175,7 @@ class PlaybackService : MediaSessionService() {
                 androidx.media3.common.MediaMetadata.Builder()
                     .setTitle(item.name)
                     .setArtist(item.artistNames.ifBlank { getString(R.string.unknown_artist) })
+                    .setLoudness(item)
                     .build()
             )
             .build()
@@ -189,7 +192,10 @@ class PlaybackService : MediaSessionService() {
             deviceIdProvider = { app.jellyfin.deviceId }
         )
 
-        val renderersFactory = TapRenderersFactory(context, app.container.audioTap)
+        val renderersFactory = NormalizingRenderersFactory(
+            context,
+            wrapSink = { TapAudioSink(it, app.container.audioTap) }
+        ) { Prefs.volumeNormalization }
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
 
@@ -242,25 +248,6 @@ class PlaybackService : MediaSessionService() {
         }
         super.onDestroy()
     }
-}
-
-/**
- * The stock renderers with the stock sink, observed by the visualizer's [AudioTap].
- * No audio processor is added and the sink's configuration is unchanged, so
- * passthrough is chosen exactly as without it (see [AudioTap]).
- */
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-private class TapRenderersFactory(
-    context: Context,
-    private val tap: AudioTap
-) : DefaultRenderersFactory(context) {
-    override fun buildAudioSink(
-        context: Context,
-        enableFloatOutput: Boolean,
-        enableAudioOutputPlaybackParams: Boolean
-    ): AudioSink? =
-        super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
-            ?.let { TapAudioSink(it, tap) }
 }
 
 /**

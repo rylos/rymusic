@@ -391,4 +391,10 @@
     <string name="visualizer_spectrum_description">Bars in Now Playing that follow the music, from bass to treble. Not available for Dolby and DTS audio sent straight to the receiver.</string>
     <string name="visualizer_wave_description">Waves in Now Playing that swell with the music. Not available for Dolby and DTS audio sent straight to the receiver.</string>
     <string name="visualizer_waveform_description">The seek bar takes the shape of the whole track. Each new track is downloaded a second time to draw it.</string>
+
+    <string name="volume_normalization_title">Volume normalization</string>
+    <string name="volume_normalization_description">Plays tracks at an even level, using the loudness measured by the server. Track levels every song; Album keeps the differences within an album. Dolby and DTS sent to a receiver are never changed. Applies from the next track.</string>
+    <string name="volume_normalization_off">Off</string>
+    <string name="volume_normalization_track">Track</string>
+    <string name="volume_normalization_album">Album</string>
 </resources>

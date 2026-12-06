@@ -35,14 +35,19 @@ Report correctness bugs before style issues.
   thread. Otherwise the request hangs.
 
 ### Playback and Atmos (`playback/`, `player/controller/`, `ui/player/`)
-- Streams are direct-play only. Flag any change that adds transcoding, decoding,
-  in-app volume, crossfade, gain or audio effects. Each of these breaks E-AC-3 JOC
-  bitstream passthrough. `TapAudioSink` (visualizer) is a read-only observer around the
-  stock sink, not an effect: flag any change that makes it alter, delay or reconfigure
-  audio, or that adds an `AudioProcessor`. `TrackWaveforms` decodes a separate copy of the
-  stream for the seek bar and never feeds the player.
-- `player.volume` stays at `1f`. `SetVolume` must not appear in the advertised
-  capabilities, and playback reports send `VolumeLevel = 100`.
+- Streams are direct-play only. Flag any change that adds transcoding, in-app volume,
+  crossfade or audio effects, or that forces a passthrough format to be decoded. Each of
+  these breaks E-AC-3 JOC bitstream passthrough.
+- The one allowed gain is volume normalization (`playback/VolumeNormalizer.kt`): off by
+  default, and applied only by an `AudioProcessor` inside `DefaultAudioSink`, which
+  Media3 runs for PCM output and never for encoded passthrough. Flag gain applied any
+  other way (player or `AudioTrack` volume, `LoudnessEnhancer`), and any `MediaItem`
+  builder that skips `setLoudness`.
+- `TapAudioSink` (visualizer) is a read-only observer around the sink, not an effect: flag
+  any change that makes it alter, delay or reconfigure audio. `TrackWaveforms` decodes a
+  separate copy of the stream for the seek bar and never feeds the player.
+- `player.volume` stays at `1f`, with normalization on too. `SetVolume` must not appear
+  in the advertised capabilities, and playback reports send `VolumeLevel = 100`.
 - Remote playback capabilities are advertised by `postCapabilities` in
   `playback/PlaybackRemote.kt`.
 - `AuthDataSourceFactory` must build the `Authorization` header on every

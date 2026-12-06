@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
+import com.hans.aura.model.VolumeNormalization
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -296,6 +297,19 @@ object Prefs {
             ?: VisualizerStyle.OFF
         set(value) {
             p()?.edit()?.putString(KEY_VISUALIZER, value.id)?.apply()
+        }
+
+    // ---- Volume normalization ----------------------------------------------
+    private const val KEY_VOLUME_NORMALIZATION = "volume_normalization"
+
+    /** Off by default: PCM then reaches the output exactly as decoded. */
+    var volumeNormalization: VolumeNormalization
+        get() {
+            val name = p()?.getString(KEY_VOLUME_NORMALIZATION, null)
+            return VolumeNormalization.entries.find { it.name == name } ?: VolumeNormalization.OFF
+        }
+        set(value) {
+            p()?.edit()?.putString(KEY_VOLUME_NORMALIZATION, value.name)?.apply()
         }
 }
 

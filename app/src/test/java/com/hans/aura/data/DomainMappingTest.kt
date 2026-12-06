@@ -274,6 +274,8 @@ class DomainMappingTest {
         assertNull(track.playlistItemId)
         assertNull(track.resumePositionMs)
         assertNull(track.lastPlayedAtMs)
+        assertNull(track.trackGainDb)
+        assertNull(track.albumGainDb)
         assertEquals(0L, track.durationMs)
         assertEquals(0, track.playCount)
         assertFalse(track.isAtmos)
