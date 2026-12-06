@@ -6,7 +6,9 @@ import com.hans.aura.R
 import com.hans.aura.model.Album
 import com.hans.aura.model.Artist
 import com.hans.aura.model.CollectionItem
+import com.hans.aura.model.Playlist
 import com.hans.aura.model.Track
+import com.hans.aura.data.HomePins
 import com.hans.aura.data.Mixes
 import com.hans.aura.ui.player.PlayerConnection
 import kotlinx.coroutines.CoroutineScope
@@ -164,7 +166,9 @@ object ContextMenus {
         player: PlayerConnection,
         scope: CoroutineScope,
         album: CollectionItem,
-        onOpenArtist: ((Artist) -> Unit)?
+        onOpenArtist: ((Artist) -> Unit)?,
+        // Runs just before an unpin, while the pinned card still exists.
+        onUnpin: (() -> Unit)? = null
     ): ContextMenuSpec {
         val invoker = ContextMenuHost.lastInvoker
         val actions = mutableListOf(
@@ -188,11 +192,25 @@ object ContextMenus {
         )
         val artistId = (album as? Album)?.artists?.firstOrNull()?.id
         viewArtistAction(scope, artistId, onOpenArtist)?.let(actions::add)
+        if (album is Playlist) pinAction(app, album, onUnpin)?.let(actions::add)
         return ContextMenuSpec(
             title = album.name,
             subtitle = (album as? Album)?.let { it.albumArtist ?: it.artistNames.ifBlank { null } },
             actions = listOf(favoriteAction(app, scope, album)) + actions
         )
+    }
+
+    private fun pinAction(app: AuraApp, playlist: Playlist, onUnpin: (() -> Unit)?): ContextAction? {
+        val session = app.jellyfin.auth.session ?: return null
+        val pinned = playlist.id in HomePins.ids(session)
+        return ContextAction(
+            if (pinned) "Unpin from Home" else "Pin to Home",
+            if (pinned) R.string.home_unpin else R.string.home_pin,
+            R.drawable.ic_push_pin
+        ) {
+            if (pinned) onUnpin?.invoke()
+            HomePins.toggle(session, playlist.id)
+        }
     }
 
     private fun viewArtistAction(

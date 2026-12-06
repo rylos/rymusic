@@ -133,7 +133,8 @@ and its `CacheDisk` adapter, then wires the long-lived stores in dependency orde
 1. `Prefs` — file-backed settings; everything else reads it.
 2. `LibraryCache` — memory and Room-backed TTL cache whose keys carry the library selection
    `Prefs` owns. `AtmosCatalog` also uses the disk adapter.
-3. `AtmosFilter` — mirrors `Prefs.atmosOnly` as Compose state.
+3. `AtmosFilter` — mirrors `Prefs.atmosOnly` as Compose state; `HomeLayouts` mirrors the
+   Home layout as a `StateFlow`.
 4. `MirrorServer` — device name + stored pairing token (needs the application context).
 5. `JellyfinClient` — session store + Retrofit; needs readable prefs.
 6. `MediaRepository` — main-safe facade over the browse layer, over the client.
@@ -377,6 +378,21 @@ or a `UiText`, never resolved text; composables resolve it. Identifiers stay in 
 English: library kinds (`"Albums"`), cache and state keys, log text, the mirror protocol.
 To add a language, translate `strings.xml` including `language_tag`, which drives dates and
 decimals inside sentences.
+
+### Home layout and pins
+
+`data/HomeLayout.kt` owns which Home sections show and in what order. `HomeSection.key` is
+both the persisted name and the lazy-list key, so it must not change. `HomeLayout.merge`
+ignores unknown stored keys and puts a section the stored order lacks after its default
+predecessor: adding a row means adding a `HomeSection` in its default place, its data in
+`HomeUiState.items` and its row in `HomeScreen`. The layout is app-wide; `HomePins` (playlist
+ids in pin order) is per server and user, and a pin whose playlist is gone is kept but not drawn.
+
+`HomeViewModel` follows both while Home is in the background and loads only what
+`HomeLayout.needs`. Quick access keeps recently played, recently added and playlists loaded
+even when those rows are hidden. The launcher channel is built from the loaded recent and
+Atmos albums, so it is not republished while neither is loaded. The hero is not a list row: it
+sits above the list and belongs to the top row.
 
 ## Design tokens
 

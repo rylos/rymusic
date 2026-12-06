@@ -433,6 +433,7 @@ private fun DestinationHost(
             player = player,
             onSignOut = { endSession("sign out", true) },
             onOpenSearch = actions::onOpenSearch,
+            onOpenSettings = { nav.selectTab(Screen.Settings) },
             onOpenCollection = actions::onOpenCollection,
             onOpenArtist = actions::onOpenArtist,
             onPlayTrack = { _, queue, idx -> player.playQueue(queue, idx, resume = true) },

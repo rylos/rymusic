@@ -67,7 +67,9 @@ lead line, instrumental-break dots and a per-track timing nudge. Online lookup v
 | ![Expanded navigation rail](docs/images/navigation-rail.jpg) | ![Genre grid](docs/images/genres.jpg) |
 
 - **Home** — a featured album, recently played, recently added, recently played
-  artists, Your Atmos, artists and playlists, built from lazy rows.
+  artists, Your Atmos, artists and playlists, built from lazy rows. Show, hide and
+  reorder the rows in Settings > Home screen, and pin playlists to a row of their own
+  by holding OK on them.
 - **Library** — Albums, Artists, Tracks and Playlists with sort chips, paging, an A–Z
   jump and the Atmos filter.
 - **Genres, Liked and Search** — first-class destinations on the side rail. Search

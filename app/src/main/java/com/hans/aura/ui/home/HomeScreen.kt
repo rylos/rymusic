@@ -68,6 +68,7 @@ import coil.compose.AsyncImage
 import com.hans.aura.AuraApp
 import com.hans.aura.R
 import com.hans.aura.data.AtmosFilter
+import com.hans.aura.data.HomeSection
 import com.hans.aura.model.Album
 import com.hans.aura.model.Artist
 import com.hans.aura.model.CollectionItem
@@ -84,6 +85,7 @@ import com.hans.aura.ui.common.artistArtworkKey
 import com.hans.aura.ui.common.artworkRequest
 import com.hans.aura.ui.common.contextMenuKeys
 import com.hans.aura.ui.common.rememberAtmosAlbumIds
+import com.hans.aura.ui.common.requestFocusOnFrame
 import com.hans.aura.ui.common.listMotionWindow
 import com.hans.aura.ui.common.resolve
 import com.hans.aura.ui.common.sharedArtistPortrait
@@ -105,6 +107,7 @@ import com.hans.aura.ui.theme.SurfaceHigh
 import com.hans.aura.ui.theme.TextPrimary
 import com.hans.aura.ui.theme.TextSecondary
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private data class HomeRow(
     val key: String,
@@ -128,6 +131,7 @@ fun HomeScreen(
     onPlayTrack: (track: Track, queue: List<Track>, index: Int) -> Unit,
     refreshKey: Int = 0,
     focusTick: Int = 0,
+    onOpenSettings: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(
         key = "home:${app.jellyfin.auth.session?.userId ?: "anon"}",
         factory = viewModelFactory { initializer { HomeViewModel(app) } }
@@ -136,20 +140,24 @@ fun HomeScreen(
     val session = app.jellyfin.auth.session ?: return
     val serverUrl = session.serverUrl
     val state by viewModel.state.collectAsState()
-    ReportDrawnWhen { !state.allShelvesEmpty || state.error != null }
+    // A customized Home with nothing left to draw says so instead of staying blank.
+    val showLayoutHint = !state.loading && state.error == null && state.layout.hidden.isNotEmpty() &&
+        state.layout.rows.none { row -> state.items(row).orEmpty().any(::keepForHome) }
+    ReportDrawnWhen { !state.allShelvesEmpty || state.error != null || showLayoutHint }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val atmosAlbumIds = rememberAtmosAlbumIds(session.userId)
 
     LaunchedEffect(refreshKey) { viewModel.onRefreshKey(refreshKey) }
 
     val quickAccessItems = remember(state) {
-        state.quickAccess.filter(::keepForHome)
+        if (state.layout.shows(HomeSection.QUICK_ACCESS)) state.quickAccess.filter(::keepForHome) else emptyList()
     }
     val itemsById = remember(state) {
         buildMap {
             // quickAccess included: a focused quick tile must drive the hero
             // preview exactly like a focused shelf card does.
             listOf(
+                state.pinned,
                 state.recentlyPlayed,
                 state.recentArtists,
                 state.recentAlbums,
@@ -165,18 +173,41 @@ fun HomeScreen(
     val contentFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val focusKeepers = remember { mutableMapOf<String, FocusKeeper>() }
     fun keeperForShelf(key: String) = focusKeepers.getOrPut(key) { FocusKeeper() }
-    var focusedCardId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
-    var focusedShelfKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var savedCardId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var savedShelfKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    // The row that held focus can be hidden, or lose its last pin, while Home is
+    // in the background: start over from the top instead of chasing it.
+    val savedRowRemoved = savedShelfKey?.let(HomeSection::of)?.let { row ->
+        !state.layout.shows(row) || (row == HomeSection.PINNED && state.pins.isEmpty())
+    } == true
+    val focusedCardId = savedCardId.takeUnless { savedRowRemoved }
+    val focusedShelfKey = savedShelfKey.takeUnless { savedRowRemoved }
+    // The hero belongs to the top row: quick access, unless the layout puts another first.
+    val heroRow = state.layout.rows.firstOrNull { row ->
+        row == HomeSection.QUICK_ACCESS || state.items(row).orEmpty().any(::keepForHome)
+    }
     val activePreview = focusedCardId?.removePrefix("qa:")?.let(itemsById::get)
-        ?: quickAccessItems.firstOrNull() ?: state.recentAlbums?.firstOrNull()
+        ?: if (heroRow == null || heroRow == HomeSection.QUICK_ACCESS) {
+            quickAccessItems.firstOrNull() ?: state.recentAlbums?.firstOrNull()
+        } else {
+            state.items(heroRow)?.firstOrNull(::keepForHome)
+        }
     val listState = rememberLazyListState()
+    LaunchedEffect(savedRowRemoved) {
+        if (!savedRowRemoved) return@LaunchedEffect
+        listState.scrollToItem(0)
+        savedCardId = null
+        savedShelfKey = null
+    }
     val motionWindow by remember(listState) {
         derivedStateOf { listMotionWindow(listState.layoutInfo) }
     }
-    // The hero showcases only while quick access holds focus (or nothing has
-    // been focused yet). Selecting the home-screen rows collapses it upward
-    // and fades it out; highlighting any quick tile brings it right back.
-    val heroShown = focusedShelfKey == null || focusedShelfKey == "quickAccess"
+    // The hero showcases only while quick access (or whichever row the layout
+    // puts on top) holds focus, or nothing has been focused yet. Selecting the
+    // home-screen rows collapses it upward and fades it out; highlighting any
+    // quick tile brings it right back.
+    val heroShown = state.layout.shows(HomeSection.HERO) &&
+        (focusedShelfKey == null || focusedShelfKey == heroRow?.key)
     val artworkSource = LocalArtworkSource.current
     val heroToken = currentCompositeKeyHashCode
 
@@ -190,11 +221,32 @@ fun HomeScreen(
         )
     }
 
-    fun albumMenu(item: MediaItem) {
+    /** Unpinning removes the focused card: hand focus over first, or it falls to the rail. */
+    fun leavePinnedCard(id: String) {
+        fun claim(row: HomeSection, item: MediaItem): Boolean {
+            val focusId = if (row == HomeSection.QUICK_ACCESS) "qa:${item.id}" else item.id
+            return try {
+                keeperForShelf(row.key).requesterFor(focusId).requestFocus()
+            } catch (_: IllegalStateException) {
+                false
+            }
+        }
+        val pinned = state.pinned.orEmpty()
+        val index = pinned.indexOfFirst { it.id == id }
+        val neighbours = listOfNotNull(pinned.getOrNull(index + 1), pinned.getOrNull(index - 1))
+        if (neighbours.any { claim(HomeSection.PINNED, it) }) return
+        val rows = state.layout.rows
+        val at = rows.indexOf(HomeSection.PINNED)
+        val nearest = rows.drop(at + 1) + rows.take(at).reversed()
+        if (nearest.any { row -> state.items(row).orEmpty().filter(::keepForHome).any { claim(row, it) } }) return
+        scope.launch { contentFocus.requestFocusOnFrame() }
+    }
+
+    fun albumMenu(item: MediaItem, onUnpin: (() -> Unit)? = null) {
         val collection = collectionMenuTarget(item) ?: return
         com.hans.aura.ui.common.ContextMenuHost.open(
             com.hans.aura.ui.common.ContextMenus.forAlbum(
-                app, player, scope, collection, onOpenArtist = onOpenArtist
+                app, player, scope, collection, onOpenArtist = onOpenArtist, onUnpin = onUnpin
             )
         )
     }
@@ -214,8 +266,8 @@ fun HomeScreen(
     }
 
     fun onItemFocused(id: String, shelf: String) {
-        focusedCardId = id
-        focusedShelfKey = shelf
+        savedCardId = id
+        savedShelfKey = shelf
     }
 
     Column(
@@ -234,7 +286,7 @@ fun HomeScreen(
             return@Column
         }
 
-        val rows = buildList {
+        val available = buildList {
             fun homeItem(
                 key: String,
                 contentType: String,
@@ -250,6 +302,26 @@ fun HomeScreen(
                         message = stringResource(R.string.home_partial_error),
                         onRetry = { viewModel.retry() },
                         modifier = Modifier.height(200.dp)
+                    )
+                }
+            }
+
+            if (showLayoutHint) {
+                homeItem(key = "layoutHint", contentType = "hint") { _, _ -> HomeLayoutHint(onOpenSettings) }
+            }
+
+            if (state.pins.isNotEmpty()) {
+                homeItem(key = HomeSection.PINNED.key, contentType = "shelf", items = state.pinned) { index, focusKeeper ->
+                    MotionShelf(
+                        animate = index in motionWindow,
+                        title = stringResource(R.string.home_row_pinned),
+                        items = state.pinned,
+                        showLoading = state.loading,
+                        serverUrl = serverUrl,
+                        focusKeeper = focusKeeper,
+                        onFocused = { onItemFocused(it, HomeSection.PINNED.key) },
+                        onLongPress = { item -> albumMenu(item, onUnpin = { leavePinnedCard(item.id) }) },
+                        onOpen = { item, _ -> (item as? CollectionItem)?.let(onOpenCollection) }
                     )
                 }
             }
@@ -378,15 +450,23 @@ fun HomeScreen(
                 Spacer(Modifier.height(140.dp)) // clear of the now-playing bar
             }
         }
+        // The layout decides which sections stay and in what order; the error and
+        // hint rows lead and the spacer closes the list whatever it says.
+        val sections = available.filter { HomeSection.of(it.key) != null }.associateBy { it.key }
+        val rows = available.filter { it.key !in sections && it.key != "bottomSpacer" } +
+            state.layout.rows.mapNotNull { sections[it.key] } +
+            available.filter { it.key == "bottomSpacer" }
         val savedCardAvailable = rows.firstOrNull { it.key == focusedShelfKey }?.items.orEmpty()
             .any { it.id == focusedCardId?.removePrefix("qa:") && keepForHome(it) }
         val shelfReady = homeShelfReady(focusTick, listState, rows.map { it.key }, focusedShelfKey,
-            savedCardAvailable)
+            savedCardAvailable, layoutKey = state.layout.rows
+                .filter { it != HomeSection.PINNED || state.pins.isNotEmpty() }.joinToString(",") { it.key })
         RestoreFocusOnBack(focusTick, contentFocus, focusedCardId, focusedShelfKey?.let { keeperForShelf(it) },
-            ready = (quickAccessItems.isNotEmpty() || itemsById.values.any { keepForHome(it) }) &&
+            ready = !savedRowRemoved &&
+                (showLayoutHint || quickAccessItems.isNotEmpty() || itemsById.values.any { keepForHome(it) }) &&
                 (focusedCardId == null || (savedCardAvailable && shelfReady) ||
                     (!savedCardAvailable && !state.loading)),
-            cancelled = !state.loading && quickAccessItems.isEmpty() &&
+            cancelled = !state.loading && !showLayoutHint && quickAccessItems.isEmpty() &&
                 itemsById.values.none { keepForHome(it) })
         // Hero, pinned to the very top while quick access holds focus. A
         // structural pin, not scroll choreography: inside the LazyColumn it
@@ -450,11 +530,19 @@ internal fun homeShelfReady(
     listState: LazyListState,
     rowKeys: List<String>,
     shelfKey: String?,
-    cardAvailable: Boolean
+    cardAvailable: Boolean,
+    // A tab switch restores the scroll by index alone, so rows reordered while
+    // Home was away need the same correction as a BACK (focusTick).
+    layoutKey: String = ""
 ): Boolean {
     var savedIndex by rememberSaveable { mutableStateOf(0) }
     var savedOffset by rememberSaveable { mutableStateOf(0) }
-    var ready by remember(focusTick) { mutableStateOf(focusTick <= 0 || shelfKey == null) }
+    var savedLayout by rememberSaveable { mutableStateOf(layoutKey) }
+    val awaitedShelf = remember(focusTick) { shelfKey }
+    var ready by remember(focusTick) {
+        mutableStateOf((focusTick <= 0 && savedLayout == layoutKey) || shelfKey == null)
+    }
+    LaunchedEffect(ready, layoutKey) { if (ready) savedLayout = layoutKey }
     LaunchedEffect(ready, listState, shelfKey) {
         if (!ready) return@LaunchedEffect
         snapshotFlow {
@@ -468,6 +556,8 @@ internal fun homeShelfReady(
             }
     }
     LaunchedEffect(focusTick, rowKeys, shelfKey, cardAvailable) {
+        // No BACK to answer and the user has already moved on: leave the scroll alone.
+        if (focusTick <= 0 && shelfKey != awaitedShelf) ready = true
         val index = rowKeys.indexOf(shelfKey)
         if (ready || !cardAvailable || index < 0) return@LaunchedEffect
         val layout = snapshotFlow { listState.layoutInfo }.first {
@@ -759,6 +849,30 @@ private fun QuickAccessTile(
                     .clip(CircleShape)
                     .background(Accent)
             )
+        }
+    }
+}
+
+/** Shown when the layout leaves Home with no row to draw; its button keeps Home focusable. */
+@Composable
+private fun HomeLayoutHint(onOpenSettings: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AuraSpacing.screenHorizontal, vertical = AuraSpacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AuraSpacing.md)
+    ) {
+        androidx.tv.material3.Text(
+            stringResource(R.string.home_hint_title),
+            style = MaterialTheme.typography.headlineSmall, color = TextPrimary
+        )
+        androidx.tv.material3.Text(
+            stringResource(R.string.home_hint_body),
+            fontSize = AuraTypography.bodySmall, color = TextSecondary
+        )
+        androidx.tv.material3.Button(onClick = onOpenSettings) {
+            androidx.tv.material3.Text(stringResource(R.string.home_hint_open_settings))
         }
     }
 }

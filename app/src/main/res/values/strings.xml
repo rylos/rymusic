@@ -366,4 +366,19 @@
     <string name="channel_name">Aura — Recent &amp; Atmos</string>
     <string name="searchable_hint">Search Aura music</string>
     <string name="searchable_description">Artists, albums, and tracks in Aura</string>
+
+    <!-- Home layout and pinned playlists -->
+    <string name="home_pin">Pin to Home</string>
+    <string name="home_unpin">Unpin from Home</string>
+    <string name="home_row_hero">Featured</string>
+    <string name="home_row_hero_help">The banner that previews the top row. Always above the other rows.</string>
+    <string name="home_row_pinned">Pinned</string>
+    <string name="home_row_pinned_help">Hold OK on a playlist and choose Pin to Home. Only shown when something is pinned.</string>
+    <string name="home_row_quick_access">Quick access</string>
+    <string name="home_settings_title">Home screen</string>
+    <string name="home_settings_help">Press OK to show or hide a row. Hold OK to move it.</string>
+    <string name="home_settings_reset">Reset to default</string>
+    <string name="home_hint_title">Nothing to show on Home</string>
+    <string name="home_hint_body">Some rows are hidden. Choose what Home shows in Settings, under Home screen.</string>
+    <string name="home_hint_open_settings">Open Settings</string>
 </resources>

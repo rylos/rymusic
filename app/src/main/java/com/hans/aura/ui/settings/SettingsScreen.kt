@@ -270,6 +270,8 @@ fun SettingsScreen(
                 }
             }
 
+            item { HomeLayoutSettings() }
+
             item {
                 StartScreenSection()
                 androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
@@ -438,10 +440,11 @@ private fun startScreenLabel(screen: Screen): String = stringResource(
  * .clickable (the app-wide rule) so the focused border actually renders.
  */
 @Composable
-private fun SettingsToggleRow(
+internal fun SettingsToggleRow(
     title: String,
     subtitle: String?,
     checked: Boolean,
+    modifier: Modifier = Modifier,
     titleColor: Color = TextPrimary,
     subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
     onToggle: () -> Unit
@@ -449,7 +452,7 @@ private fun SettingsToggleRow(
     var focused by remember { mutableStateOf(false) }
     val shape = AuraShapes.control
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
             .background(if (focused) SurfaceHigh else Color.Transparent, shape)

@@ -7,6 +7,7 @@ import com.hans.aura.data.CacheDisk
 import com.hans.aura.data.AtmosCatalog
 import com.hans.aura.BuildConfig
 import com.hans.aura.data.AtmosFilter
+import com.hans.aura.data.HomeLayouts
 import com.hans.aura.data.JellyfinClient
 import com.hans.aura.data.LibraryCache
 import com.hans.aura.data.MediaRepository
@@ -138,7 +139,8 @@ class SessionMutations {
  *  1. [Prefs]        — file-backed prefs; every other store reads it.
  *  2. [LibraryCache] — TTL cache; keys are suffixed by the library selection
  *                      that Prefs owns, so Prefs must be initialised first.
- *  3. [AtmosFilter]  — mirrors Prefs.atmosOnly as Compose state ("after Prefs").
+ *  3. [AtmosFilter]  — mirrors Prefs.atmosOnly as Compose state ("after Prefs");
+ *                      [HomeLayouts] mirrors the Home layout the same way.
  *  4. [MirrorServer] — device name + stored pairing token (needs the app ctx).
  *  5. [JellyfinClient] — session store + Retrofit; needs prefs to be readable.
  *  6. [MediaRepository] — main-safe facade over the browse layer, over (5).
@@ -184,6 +186,7 @@ class AppContainer(context: Context) {
         LibraryCache.install(cacheDisk)
         AtmosCatalog.install(cacheDisk)
         AtmosFilter.load()
+        HomeLayouts.load()
         MirrorServer.init(appContext)
 
         jellyfin = JellyfinClient(appContext)

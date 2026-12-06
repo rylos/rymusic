@@ -351,4 +351,19 @@
     <string name="channel_name">Aura — Novità e Atmos</string>
     <string name="searchable_hint">Cerca musica in Aura</string>
     <string name="searchable_description">Artisti, album e brani in Aura</string>
+
+    <!-- Home layout and pinned playlists -->
+    <string name="home_pin">Fissa nella Home</string>
+    <string name="home_unpin">Togli dalla Home</string>
+    <string name="home_row_hero">In evidenza</string>
+    <string name="home_row_hero_help">Il riquadro che mostra l\'anteprima della prima riga. Sta sempre sopra le altre righe.</string>
+    <string name="home_row_pinned">Fissate</string>
+    <string name="home_row_pinned_help">Tieni premuto OK su una playlist e scegli Fissa nella Home. Compare solo se hai fissato qualcosa.</string>
+    <string name="home_row_quick_access">Accesso rapido</string>
+    <string name="home_settings_title">Schermata Home</string>
+    <string name="home_settings_help">Premi OK per mostrare o nascondere una riga. Tieni premuto OK per spostarla.</string>
+    <string name="home_settings_reset">Ripristina</string>
+    <string name="home_hint_title">Niente da mostrare nella Home</string>
+    <string name="home_hint_body">Alcune righe sono nascoste. Scegli cosa mostra la Home nelle Impostazioni, in Schermata Home.</string>
+    <string name="home_hint_open_settings">Apri Impostazioni</string>
 </resources>
