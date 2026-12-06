@@ -32,6 +32,7 @@ internal fun endSession(
     val oldUrl = app.jellyfin.auth.session?.serverUrl ?: app.jellyfin.auth.lastServerUrl
     val oldHost = AuthStore.host(oldUrl)
     val playerItems = player.teardown()
+    app.container.player.value = null
     // Nothing this session started may finish into the next one: cancel
     // in-flight mutations before any library store or credential is cleared.
     app.container.mutations.reset()
@@ -73,6 +74,7 @@ internal fun switchSession(
     // The old profile's in-flight writes must not land in the new profile's
     // library; cancel them before the session changes.
     player.teardown()
+    app.container.player.value = null
     app.container.mutations.reset()
     LibraryCache.clear()
     Favorites.clear()

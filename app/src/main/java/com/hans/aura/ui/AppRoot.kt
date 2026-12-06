@@ -61,6 +61,9 @@ import com.hans.aura.ui.nav.rememberNavState
 import com.hans.aura.ui.nowplaying.NowPlayingScreen
 import com.hans.aura.ui.player.PlayerConnection
 import com.hans.aura.ui.queue.QueueScreen
+import com.hans.aura.ui.screensaver.BehindScreensaver
+import com.hans.aura.ui.screensaver.IdleScreensaver
+import com.hans.aura.ui.screensaver.IdleScreensaverHost
 import com.hans.aura.ui.search.SearchScreen
 import com.hans.aura.ui.settings.SettingsScreen
 import com.hans.aura.ui.shell.DebugWiring
@@ -86,7 +89,7 @@ import kotlinx.coroutines.launch
  * ui/shell.
  */
 @Composable
-fun AppRoot() {
+fun AppRoot(screensaver: IdleScreensaver = remember { IdleScreensaver() }) {
     val app = LocalContext.current.applicationContext as AuraApp
     val sessionViewModels = viewModel { SessionViewModels() }
     var signedIn by remember { mutableStateOf(app.jellyfin.auth.isSignedIn) }
@@ -119,6 +122,7 @@ fun AppRoot() {
     val sessionOwner = sessionViewModels.owner
     val player = remember { PlayerConnection(app, app.jellyfin) { app.jellyfin.auth.session } }
     val nav = rememberNavState()
+    LaunchedEffect(player) { app.container.player.value = player }
 
     val onSignedOut: () -> Unit = {
         sessionViewModels.reset()
@@ -213,7 +217,8 @@ fun AppRoot() {
         }
     }
 
-    // Keep the screen awake while music plays (no screensaver mid-album).
+    // Keep the screen awake while music plays (no system screensaver mid-album;
+    // IdleScreensaverHost below is the optional one of our own).
     KeepScreenOnWhilePlaying(player)
 
     // Session-scoped saveable state for rail tab roots (Home, Library, Search,
@@ -228,6 +233,7 @@ fun AppRoot() {
         val showRail = nav.top != Screen.NowPlaying
         fun destinationInset(screen: Screen) =
             if (screen == Screen.NowPlaying) 0.dp else collapsedRailWidth
+        BehindScreensaver(screensaver) {
         SharedTransitionLayout {
             val artworkCorners = remember { mutableMapOf<String, ArtworkCorners>() }
             NavigationRailLayout(
@@ -326,6 +332,9 @@ fun AppRoot() {
         }
         // Long-press context menus + their playlist picker, always on top.
         ContextMenuHosts(app)
+        }
+
+        IdleScreensaverHost(app, player, screensaver) { nav.topEntry }
 
         // Pairing consent (USB-debugging style): drawn last so nothing can sit
         // over it, and it owns focus while it is up.

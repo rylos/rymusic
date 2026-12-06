@@ -18,6 +18,7 @@ import com.hans.aura.data.Prefs
 import com.hans.aura.playback.AudioTap
 import com.hans.aura.playback.TrackWaveforms
 import com.hans.aura.remote.MirrorServer
+import com.hans.aura.ui.player.PlayerConnection
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
@@ -183,6 +185,13 @@ class AppContainer(context: Context) {
 
     /** Read-only PCM channel from the playback service to the visualizer. */
     val audioTap = AudioTap()
+
+    /**
+     * The signed-in UI's player connection, for the screensaver, which must not open
+     * one of its own. It outlives the Activity, as the connection itself does, and
+     * `SessionActions` empties it when the session ends or changes.
+     */
+    val player = MutableStateFlow<PlayerConnection?>(null)
 
     /** Decoded track shapes for the waveform seek bar; cleared when a session ends. */
     val waveforms: TrackWaveforms

@@ -10,9 +10,12 @@ import com.hans.aura.remote.MirrorServer
 import com.hans.aura.ui.AppIntents
 import com.hans.aura.ui.AppRoot
 import com.hans.aura.ui.DebugNav
+import com.hans.aura.ui.screensaver.IdleScreensaver
 import com.hans.aura.ui.theme.AuraTheme
 
 class MainActivity : ComponentActivity() {
+    private val screensaver = IdleScreensaver()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // LAN mirror link: /state + /navigate for remote controls.
@@ -30,7 +33,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             AuraTheme {
-                AppRoot()
+                AppRoot(screensaver)
             }
         }
     }
@@ -56,6 +59,8 @@ class MainActivity : ComponentActivity() {
      * while a focus group (menu bar, search results) is focused.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // First of all: the key that ends the screensaver does nothing else.
+        screensaver.onKey(event)?.let { return it }
         if (event.keyCode == KeyEvent.KEYCODE_BACK &&
             event.action == KeyEvent.ACTION_DOWN &&
             event.repeatCount == 0

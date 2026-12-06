@@ -36,6 +36,9 @@ enum class AuraTag(val tag: String) {
     ARTIST("AURA_ARTIST"),
     PLAY("AURA_PLAY"),
 
+    /** The screensaver: the system's dream and the one inside the app. */
+    DREAM("AURA_DREAM"),
+
     /** Jellyfin remote-control websocket (PlaybackRemote). */
     REMOTE("AuraRemote"),
 

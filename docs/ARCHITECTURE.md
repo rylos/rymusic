@@ -121,6 +121,8 @@ ui/common/          Components, PillsAndBadges, FocusSupport, ContextMenu(s), Co
                     FitText, BioDialog, ErrorPane, NavRequests, SharedArtwork,
                     ConnectedActions, AuraLoadingIndicator, MotionArtwork/MotionWindow
 ui/visualizer/      Visualizer (reusable live styles), VisualizerMotion (ballistics)
+ui/screensaver/     MusicDreamService (system screensaver), IdleScreensaver (the same over
+                    the app), ScreensaverScreen (what both draw)
 ui/theme/           Theme (static scheme), Dynamic (artwork seed), DynamicScheme (HCT),
                     Tokens (incl. AuraMotion)
 ui/AppIntents.kt    parses SEARCH and VIEW intents (aura://item, search results)
@@ -478,8 +480,40 @@ metadata.
 - **Intents** — `AppIntents` turns `ACTION_SEARCH` into the Search screen and
   `ACTION_VIEW` (`aura://item/...`, search-result content URIs) into an item route.
   Channel programs and search results open through these.
+- **Screensaver** — `MusicDreamService`, see [below](#screensaver).
 - **Debug deep links** — debuggable builds accept `--es aura_debug_screen <alias>` plus
   the extras documented in `ui/DebugNav.kt`; aliases come from `ScreenMeta.debugAlias`.
+
+### Screensaver
+
+`ScreensaverScreen` draws the cover, the lyrics (`LyricsPane`) or the visualizer, and a clock
+when nothing plays. It has two hosts, because neither covers both cases:
+
+- **`MusicDreamService`** runs when the user selected Aura in the system's screensaver settings
+  and the TV is idle with another app or the launcher in front. A dream window has no
+  lifecycle, saved-state or ViewModel owner, so the service supplies one per window and
+  destroys it on detach. `adb logcat -s AURA_DREAM` shows both hosts coming and going.
+- **`IdleScreensaver`** (Settings > Screensaver > Also inside Aura, off by default) draws over
+  the app after 5 minutes without a key while music plays. `KeepScreenOnWhilePlaying` sets
+  `FLAG_KEEP_SCREEN_ON`, and Android starts no dream while a visible window holds it. The flag
+  stays on purpose: a dreaming device still goes to sleep after its sleep timeout, whatever
+  wake locks are held, and that would end the music.
+
+Rules:
+
+- It reads `AppContainer.player`, the connection `AppRoot` published. It never constructs a
+  `PlayerConnection`: that would start `PlaybackService`, and its `AutoplayPolicy` would continue
+  an ended queue a second time. `endSession` and `switchSession` both empty the holder.
+- Without a player or a session there is only the clock: no covers, no requests.
+- Media and volume keys return `false` from `dispatchKeyEvent`, so the platform handles them.
+  Any other key only closes the screensaver. `MainActivity` asks `IdleScreensaver` before
+  anything else, so the focus underneath never moves.
+- `BehindScreensaver` stops drawing the covered app and caps its lifecycle at `CREATED`. Anything
+  that animates per frame should follow `LocalLifecycleOwner`, as `Visualizer` and
+  `rememberPlaybackPosition` do. The context menu host sits inside it too, so that BACK
+  handlers register again in their original order.
+- Everything static drifts. A step changes a layer translation ten times a second, without
+  recomposition or layout.
 
 ## Lyrics, search, discovery
 

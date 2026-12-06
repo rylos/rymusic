@@ -89,6 +89,9 @@ lead line, instrumental-break dots and a per-track timing nudge. Online lookup v
   music never appears on Home, in search or in the caches.
 - **Android TV integration** — a Home-screen channel with recent and Atmos albums,
   system-wide search results, and `aura://item/…` deep links.
+- **Music screensaver** — select Aura in the TV's screensaver settings for a drifting
+  cover, synced lyrics or a full-screen visualizer, and a clock when nothing plays.
+  Settings > Screensaver can also show it inside Aura while music plays.
 - **Remote control** — Aura is a Jellyfin "Play On" target for any Jellyfin client, and
   serves a paired LAN link for **[Aura Remote](https://github.com/gahtv/aura-remote)**,
   a browser remote with queue, lyrics and on-screen mirroring.

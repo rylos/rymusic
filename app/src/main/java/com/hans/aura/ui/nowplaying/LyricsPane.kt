@@ -152,7 +152,9 @@ fun LyricsPane(
     // Companion signal for the ambient pane: whether the current track's lyrics
     // resolved to anything. Never called while loading — the host keeps its
     // previous layout until it knows for sure.
-    onAvailability: ((Boolean) -> Unit)? = null
+    onAvailability: ((Boolean) -> Unit)? = null,
+    // Plain-text lyrics count as unavailable for a host that only follows along.
+    syncedOnly: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val item by player.current.collectAsState()
@@ -232,7 +234,7 @@ fun LyricsPane(
     // while a fetch is in flight.
     LaunchedEffect(lines) {
         val loaded = lines ?: return@LaunchedEffect
-        onAvailability?.invoke(loaded.isNotEmpty())
+        onAvailability?.invoke(loaded.isNotEmpty() && (!syncedOnly || loaded.first().isSynced))
     }
 
     // +offset = the highlighted line is one step EARLIER than the audio clock.

@@ -11,4 +11,15 @@
     <string name="visualizer_spectrum_description">Bars in Now Playing that follow the music, from bass to treble. Not available for Dolby and DTS audio sent straight to the receiver.</string>
     <string name="visualizer_wave_description">Waves in Now Playing that swell with the music. Not available for Dolby and DTS audio sent straight to the receiver.</string>
     <string name="visualizer_waveform_description">The seek bar takes the shape of the whole track. Each new track is downloaded a second time to draw it.</string>
+
+    <string name="screensaver_title">Screensaver</string>
+    <string name="screensaver_hint">Select Aura in the TV\'s screensaver settings to see your music while the TV is idle. A clock is shown when nothing is playing.</string>
+    <string name="screensaver_cover">Cover</string>
+    <string name="screensaver_lyrics">Lyrics</string>
+    <string name="screensaver_visualizer">Visualizer</string>
+    <string name="screensaver_cover_description">The cover with the title and artist.</string>
+    <string name="screensaver_lyrics_description">Lyrics in time with the music. Tracks without synced lyrics show the cover.</string>
+    <string name="screensaver_visualizer_description">Bars or waves across the whole screen: the style chosen under Visualizer, or waves. Dolby and DTS audio sent straight to the receiver shows the cover.</string>
+    <string name="screensaver_in_app">Also inside Aura</string>
+    <string name="screensaver_in_app_description">While music plays, Aura keeps the TV\'s own screensaver away. Turn this on to show Aura\'s after 5 minutes without the remote.</string>
 </resources>
