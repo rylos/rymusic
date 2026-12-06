@@ -454,7 +454,8 @@ metadata.
 
 - **Home-screen channel** — `HomeChannelPublisher` publishes "Aura — Recent & Atmos"
   through `TvContract` preview programs (needs `WRITE_EPG_DATA`). Calls are wrapped in
-  `runCatching`, so non-TV devices and Robolectric fail silently.
+  `runCatching`, so non-TV devices and Robolectric fail silently. `HomeViewModel` publishes
+  after loading its shelves; with another start screen, `refreshHomeChannel` does it at launch.
 - **Global search** — `AuraSearchProvider` answers the launcher's search with results
   from the active Jellyfin session; with no session it returns nothing.
 - **Intents** — `AppIntents` turns `ACTION_SEARCH` into the Search screen and

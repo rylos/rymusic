@@ -38,6 +38,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import com.hans.aura.AuraApp
 import com.hans.aura.remote.MirrorPairingHost
+import com.hans.aura.tvchannel.refreshHomeChannel
 import com.hans.aura.ui.collection.ArtistScreen
 import com.hans.aura.ui.collection.CollectionScreen
 import com.hans.aura.ui.common.ContextMenuHosts
@@ -214,6 +215,11 @@ fun AppRoot() {
                 app.container.media.refreshLibraryList()
             }.onFailure { android.util.Log.w("AURA_LIBS", "library list refresh failed: ${it.message}") }
         }
+    }
+
+    // Home publishes the launcher channel when it loads; other start screens may never open it.
+    LaunchedEffect(Unit) {
+        if (startScreen != Screen.Home) session?.let { refreshHomeChannel(app, it) }
     }
 
     // Keep the screen awake while music plays (no screensaver mid-album).
