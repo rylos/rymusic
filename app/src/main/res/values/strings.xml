@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Aura</string>
+    <string name="volume_normalization_title">Volume normalization</string>
+    <string name="volume_normalization_description">Plays tracks at an even level, using the loudness measured by the server. Track levels every song; Album keeps the differences within an album. Dolby and DTS sent to a receiver are never changed. Applies from the next track.</string>
+    <string name="volume_normalization_off">Off</string>
+    <string name="volume_normalization_track">Track</string>
+    <string name="volume_normalization_album">Album</string>
 </resources>

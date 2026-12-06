@@ -288,6 +288,8 @@ fun SettingsScreen(
                     }
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                VolumeNormalizationSetting()
+                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                 player?.let { p -> SleepTimerRow(p) }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
             }

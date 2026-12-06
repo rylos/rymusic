@@ -80,6 +80,8 @@ lead line, instrumental-break dots and a per-track timing nudge. Online lookup v
 
 - **Queue you can steer** — reorder, clear upcoming, smart shuffle, resume where you
   left off, sleep timer.
+- **Even volume, if you want it** — optional track or album normalization from Jellyfin's
+  own loudness data. It applies to PCM output only and never touches a Dolby or DTS bitstream.
 - **Playlists** — create, add, remove and reorder.
 - **Sign in from your phone** — Quick Connect shows a code to approve in Jellyfin Web
   or a phone app; switch between saved profiles on the same server from Settings.

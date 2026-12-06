@@ -62,7 +62,10 @@ data class Track(
     val isFavorite: Boolean = false,
     val resumePositionMs: Long? = null,
     val playCount: Int = 0,
-    val lastPlayedAtMs: Long? = null
+    val lastPlayedAtMs: Long? = null,
+    /** Server loudness correction in dB, relative to -18 LUFS. Null = not analysed. */
+    val trackGainDb: Float? = null,
+    val albumGainDb: Float? = null
 ) : MediaItem
 
 @Immutable

@@ -18,6 +18,7 @@ import com.hans.aura.AuraApp
 import com.hans.aura.BuildConfig
 import com.hans.aura.data.APP_NAME
 import com.hans.aura.data.AuthStore
+import com.hans.aura.data.Prefs
 import com.hans.aura.data.ResumePoints
 import com.hans.aura.model.Track
 import com.hans.aura.data.Session
@@ -67,7 +68,8 @@ class PlaybackService : MediaSessionService() {
         // Unity gain, always: downmixing/attenuating in the player would apply
         // digital volume to the E-AC-3 JOC bitstream before the AVR sees it.
         // Level belongs to the receiver, so re-assert it on every track change
-        // in case a platform path (audio focus duck) left it lowered.
+        // in case a platform path (audio focus duck) left it lowered. Volume
+        // normalization works on PCM inside the sink and never touches this.
         player.volume = 1f
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
@@ -170,6 +172,7 @@ class PlaybackService : MediaSessionService() {
                 androidx.media3.common.MediaMetadata.Builder()
                     .setTitle(item.name)
                     .setArtist(item.artistNames.ifBlank { "Unknown artist" })
+                    .setLoudness(item)
                     .build()
             )
             .build()
@@ -186,7 +189,7 @@ class PlaybackService : MediaSessionService() {
             deviceIdProvider = { app.jellyfin.deviceId }
         )
 
-        val renderersFactory = DefaultRenderersFactory(context)
+        val renderersFactory = NormalizingRenderersFactory(context) { Prefs.volumeNormalization }
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
 

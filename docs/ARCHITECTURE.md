@@ -96,7 +96,8 @@ model/              MediaItem, Track, Album, Artist, Playlist, Genre, Artwork, M
 
 playback/           PlaybackService (ExoPlayer, AuthDataSourceFactory, PlaybackReporter),
                     PlaybackRemote (capabilities + websocket commands),
-                    PausedAudioOutput (releases a paused passthrough AudioTrack)
+                    PausedAudioOutput (releases a paused passthrough AudioTrack),
+                    VolumeNormalizer (optional loudness gain, PCM output only)
 
 player/controller/  PlaybackController (MediaController, listeners, PlaybackAnchor clock),
                     QueueRegistry (in-process item registry + queue snapshot),
@@ -302,16 +303,40 @@ Media3's `pause()` keeps a passthrough `AudioTrack` open, which holds the TV's H
 output and degrades other apps; resume paths must therefore prepare again from
 `STATE_IDLE`.
 
-Media3 `MediaItem`s carry the media ID, stream URI and basic display metadata. The full
+Media3 `MediaItem`s carry the media ID, stream URI, basic display metadata and the
+server's loudness values. The full
 domain `Track` lives in `QueueRegistry`. If remote playback ("Play On") supplies an
 unknown ID, `syncItem` resolves it rather than assuming the queue was started locally.
 
-Streams are direct-played: no transcoding, no decoding in-app, so the E-AC-3 JOC bitstream
-reaches the AVR untouched. Volume is therefore not an app concern — `SetVolume` is absent
-from advertised capabilities, inbound volume commands are logged and dropped, and playback
-reports carry `VolumeLevel = 100`.
+Streams are direct-played: no transcoding, and passthrough formats are not decoded in-app, so
+the E-AC-3 JOC bitstream reaches the AVR untouched. Volume is therefore not an app concern —
+`SetVolume` is absent from advertised capabilities, inbound volume commands are logged and
+dropped, and playback reports carry `VolumeLevel = 100`.
 
 `PlaybackRemote.postCapabilities` sends a JSON body when the Jellyfin socket opens.
+
+### Volume normalization
+
+Settings > Playback > Volume normalization (`Prefs.volumeNormalization`: Off, Track, Album; Off by
+default) is the one exception to "no gain in the app", and it only exists for PCM output.
+
+- **Data** — Jellyfin's `NormalizationGain` and, since 12.0, `AlbumNormalizationGain` (dB to
+  -18 LUFS) are on every audio item. `setLoudness` copies them into the `MediaItem` extras, so
+  they reach the service however the queue was started. Every `MediaItem` builder must call it.
+  Each mode falls back to the other value, then to unity.
+- **PCM only** — the gain is an `AudioProcessor` in `DefaultAudioSink`. Media3 builds the processor
+  chain only when the sink's input is PCM; a passthrough `AudioTrack` gets the encoded
+  buffers directly. The decision follows the actual output, not the file type, and
+  `player.volume` stays `1f` in every mode.
+- **Track boundaries** — `NormalizingAudioRenderer` tags each track's `Format` with its gain. The
+  format reaches the sink with that track's first sample, after the previous track has
+  drained from the processors, which is how Media3 applies gapless trimming. Player
+  volume would change while the end of the previous track is still in the `AudioTrack` buffer.
+- **Range** — -24 to +6 dB. Jellyfin sends no peak value, so boosted samples above about
+  -2 dBFS go through a soft limiter. Attenuation is a plain multiply.
+- **Off, or no data** — the processor is inactive and Media3 leaves it out of the chain.
+
+The mode is read when the player starts reading a track, so a change applies from the next one.
 
 ### Queue behaviour
 
