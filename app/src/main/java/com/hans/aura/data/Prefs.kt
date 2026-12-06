@@ -331,6 +331,15 @@ object Prefs {
     fun setSmartPlaylists(owner: String, json: String) {
         p()?.edit()?.putString(KEY_SMART_PLAYLISTS + owner, json)?.apply()
     }
+
+    private const val KEY_SMART_PLAYLISTS_UNREADABLE = "smart_playlists_unreadable:"
+
+    /** Damaged definitions that a new one is about to replace, kept for a rescue by hand. */
+    fun unreadableSmartPlaylists(owner: String): String? = p()?.getString(KEY_SMART_PLAYLISTS_UNREADABLE + owner, null)
+
+    fun keepUnreadableSmartPlaylists(owner: String, json: String) {
+        p()?.edit()?.putString(KEY_SMART_PLAYLISTS_UNREADABLE + owner, json)?.apply()
+    }
 }
 
 /** What Now Playing draws along with the music. [id] is the stored value. */

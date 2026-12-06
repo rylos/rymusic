@@ -68,6 +68,7 @@ import com.hans.aura.ui.common.resolve
 import com.hans.aura.ui.common.sharedArtwork
 import com.hans.aura.ui.nowplaying.AtmosBadge
 import com.hans.aura.ui.player.PlayerConnection
+import com.hans.aura.ui.smart.SmartCover
 import com.hans.aura.ui.smart.duplicateSmartPlaylist
 import com.hans.aura.ui.theme.AuraDynamicTheme
 import com.hans.aura.ui.theme.AuraShapes
@@ -204,6 +205,17 @@ private fun CollectionContent(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
+                    Spacer(Modifier.height(AuraSpacing.md))
+                }
+                if (smart) {
+                    Box(
+                        Modifier
+                            .size(216.dp)
+                            .then(
+                                if (LocalArtworkTransition.current == null) Modifier.clip(AuraShapes.cardHero)
+                                else Modifier.sharedArtwork(shown.id, AuraShapes.cardHeroRadius)
+                            )
+                    ) { SmartCover(app, shown.id, session.serverUrl) }
                     Spacer(Modifier.height(AuraSpacing.md))
                 }
                 androidx.tv.material3.Text(

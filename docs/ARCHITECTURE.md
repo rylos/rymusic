@@ -530,6 +530,9 @@ They surface as a `Playlist` whose id starts with `smart:`. `MediaRepository` an
 ids (item, rows, browse by parent) and never sends one to the server, so the detail screen,
 menus and playback need no second path. They are not offered as "Add to playlist" targets.
 
+The server has no image for them, so `SmartCover` draws one: four covers from
+`LibraryIndex.smartCovers`, a single cover when fewer albums match, an icon when none has artwork.
+
 Large lists use 60-item pages, mapping Jellyfin's `TotalRecordCount` to the domain
 `MediaPage.total`. `PagedLibrary` holds browse state in-process.
 

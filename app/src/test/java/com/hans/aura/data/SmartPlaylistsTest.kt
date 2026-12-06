@@ -123,6 +123,25 @@ class SmartPlaylistsTest {
     }
 
     @Test
+    fun `a card shows covers of different albums and keeps them`() = runBlocking {
+        for (n in 1..6) for (side in listOf("a", "b")) {
+            server.track("$n$side", album = "Album $n", genres = listOf(if (n == 1) "Solo" else "Many"))
+            server.put(server.rows.getValue("$n$side").item.copy(albumPrimaryImageTag = "tag$n"))
+        }
+        server.track("bare", album = "No cover", genres = listOf("Bare"))
+        sync()
+        suspend fun covers(genre: String) = index.smartCovers(
+            SmartPlaylist("smart:x", "X", SmartRules(listOf(rule(SmartField.GENRE, text = genre)), sort = SmartSort.RANDOM))
+        )!!
+        val many = covers("Many")
+        assertEquals(4, many.map { it.itemId }.toSet().size)
+        assertTrue(many.none { it.tag == "tag1" })
+        repeat(5) { assertEquals(many, covers("Many")) }
+        assertEquals(listOf("tag1"), covers("Solo").map { it.tag })
+        assertTrue(covers("Bare").isEmpty())
+    }
+
+    @Test
     fun `ready made playlists find their tracks`() = runBlocking {
         library()
         val found = store.all().associate { p -> p.name to index.smartTracks(p.rules)!!.map { it.id } }
@@ -175,6 +194,34 @@ class SmartPlaylistsTest {
         assertEquals(listOf("smart:b"), store.all().map { it.id })
         Prefs.setSmartPlaylists("http://server|anna", "broken")
         assertEquals(emptyList<SmartPlaylist>(), store.all())
+    }
+
+    @Test
+    fun `saving keeps what this version cannot read`() {
+        val future = """{"id":"smart:a","name":"A","rules":{"rules":[{"field":"FROM_THE_FUTURE","x":1}]}}"""
+        val extended = """{"id":"smart:b","name":"B","rules":{},"color":"red"}"""
+        val edited = """{"id":"smart:c","name":"C","rules":{}}"""
+        Prefs.setSmartPlaylists("http://server|anna", "[$future,$extended,$edited]")
+        store.save(store.find("smart:c")!!.copy(name = "Renamed"))
+        store.duplicate("smart:c", "Copy")
+        val stored = Prefs.smartPlaylists("http://server|anna")!!
+        assertTrue(stored, future in stored)
+        assertTrue("unknown fields of untouched ones too: $stored", extended in stored)
+        assertEquals(listOf("B", "Renamed", "Copy"), store.all().map { it.name })
+
+        store.delete("smart:b")
+        assertFalse("a deletion is still one", "smart:b" in Prefs.smartPlaylists("http://server|anna")!!)
+        assertTrue(future in Prefs.smartPlaylists("http://server|anna")!!)
+    }
+
+    @Test
+    fun `damaged definitions are set aside before a new one replaces them`() {
+        Prefs.setSmartPlaylists("http://server|anna", "[{broken")
+        assertEquals(emptyList<SmartPlaylist>(), store.all())
+        assertEquals("reading changes nothing", "[{broken", Prefs.smartPlaylists("http://server|anna"))
+        store.save(SmartPlaylist("smart:new", "New", SmartRules()))
+        assertEquals(listOf("New"), store.all().map { it.name })
+        assertEquals("[{broken", Prefs.unreadableSmartPlaylists("http://server|anna"))
     }
 
     @Test

@@ -72,6 +72,7 @@ import com.hans.aura.ui.common.filterPillShape
 import com.hans.aura.ui.common.requestFocusOnFrame
 import com.hans.aura.ui.nav.Screen
 import com.hans.aura.ui.player.PlayerConnection
+import com.hans.aura.ui.smart.SmartCover
 import com.hans.aura.ui.smart.rememberSmartPlaylists
 import com.hans.aura.ui.smart.smartPlaylistMenu
 import com.hans.aura.ui.theme.AuraColors
@@ -436,6 +437,9 @@ internal fun LibraryScreen(
                                 SmartPlaylists.isSmart(item.id) -> stringResource(R.string.smart_badge)
                                 else -> null
                             },
+                            placeholder = if (SmartPlaylists.isSmart(item.id)) {
+                                { SmartCover(app, item.id, session.serverUrl) }
+                            } else null,
                             focusKeeper = focusKeeper,
                             onFocused = { focusedId = it },
                             // Only album covers have loops; and only the visible

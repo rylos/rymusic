@@ -1,6 +1,7 @@
 package com.hans.aura.data
 
 import androidx.sqlite.db.SimpleSQLiteQuery
+import com.hans.aura.model.Artwork
 import com.hans.aura.util.AuraLog
 import com.hans.aura.util.AuraTag
 import java.text.Normalizer
@@ -298,6 +299,26 @@ class LibraryIndex(
                 "ORDER BY ${rules.sort.order} LIMIT ?",
             arrayOf(scope.id, *args.toTypedArray(), rules.limit)
         )))
+    }
+
+    /**
+     * Up to four covers of different albums for the playlist's card. A random playlist
+     * gets a fixed order here, or its card would change on every visit.
+     */
+    suspend fun smartCovers(playlist: SmartPlaylist): List<Artwork>? = read { scope ->
+        val rules = playlist.rules
+        val (where, args) = rules.toSql(now())
+        val order = if (rules.sort == SmartSort.RANDOM) {
+            "(pk * 7919 + ${playlist.id.hashCode().mod(10_007)}) % 10007, pk"
+        } else rules.sort.order
+        hydrate(dao.selectPks(SimpleSQLiteQuery(
+            "SELECT pk FROM index_items WHERE scopeId = ? AND kind = 'Audio' AND ($where) ORDER BY $order LIMIT ?",
+            arrayOf(scope.id, *args.toTypedArray(), rules.limit.coerceAtMost(100))
+        ))).toTracks()
+            .distinctBy { it.albumId ?: it.id }
+            .mapNotNull { track -> track.albumArtwork?.takeIf { it.tag != null } }
+            .distinctBy { it.tag }
+            .take(4)
     }
 
     /** How many tracks match, before the playlist's own limit. */

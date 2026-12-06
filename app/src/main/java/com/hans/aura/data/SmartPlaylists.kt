@@ -1,14 +1,17 @@
 package com.hans.aura.data
 
+import com.hans.aura.util.AuraLog
+import com.hans.aura.util.AuraTag
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 
 @Serializable
 enum class SmartField {
@@ -66,10 +69,15 @@ class SmartPlaylists(
 
     fun all(): List<SmartPlaylist> {
         val stored = Prefs.smartPlaylists(owner() ?: return emptyList()) ?: return readyMade()
-        // One by one: an entry this version cannot read must not hide the others.
-        return runCatching { jellyfinJson.parseToJsonElement(stored) as JsonArray }.getOrNull().orEmpty()
-            .mapNotNull { runCatching { jellyfinJson.decodeFromJsonElement<SmartPlaylist>(it) }.getOrNull() }
+        return parse(stored).orEmpty().mapNotNull(::decode)
     }
+
+    private fun parse(stored: String): JsonArray? =
+        runCatching { jellyfinJson.parseToJsonElement(stored) as JsonArray }.getOrNull()
+
+    /** One by one: an entry this version cannot read must not hide the others. */
+    private fun decode(entry: JsonElement): SmartPlaylist? =
+        runCatching { jellyfinJson.decodeFromJsonElement<SmartPlaylist>(entry) }.getOrNull()
 
     fun find(id: String): SmartPlaylist? = all().firstOrNull { it.id == id }
 
@@ -87,10 +95,25 @@ class SmartPlaylists(
 
     fun delete(id: String) = write { list -> list.filterNot { it.id == id } }
 
+    /**
+     * Entries [change] leaves alone go back as they were stored: a newer version may have
+     * written some that cannot be read here, or with fields unknown here.
+     */
     @Synchronized
     private fun write(change: (List<SmartPlaylist>) -> List<SmartPlaylist>) {
         val owner = owner() ?: return
-        Prefs.setSmartPlaylists(owner, jellyfinJson.encodeToString(change(all())))
+        val stored = Prefs.smartPlaylists(owner)
+        val entries = stored?.let(::parse)
+        if (stored != null && entries == null) {
+            AuraLog.w(AuraTag.INDEX, "stored smart playlists are unreadable, keeping a copy")
+            Prefs.keepUnreadableSmartPlaylists(owner, stored)
+        }
+        val (readable, unreadable) = entries.orEmpty().map { it to decode(it) }.partition { it.second != null }
+        val unchanged = readable.associate { (entry, playlist) -> playlist to entry }
+        val playlists = change(if (stored == null) readyMade() else readable.mapNotNull { it.second })
+        Prefs.setSmartPlaylists(owner, JsonArray(
+            playlists.map { unchanged[it] ?: jellyfinJson.encodeToJsonElement(it) } + unreadable.map { it.first }
+        ).toString())
         _revision.update { it + 1 }
     }
 
