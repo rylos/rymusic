@@ -269,7 +269,8 @@ private fun NowPlayingContent(
         app.container.waveforms, currentItem, enabled = visualizerStyle == VisualizerStyle.WAVEFORM
     )
     val lyricsFraction by animateFloatAsState(
-        targetValue = if (showLyrics) 1f else 0f,
+        // Ambient mode puts the lyrics on screen too, when the track has any.
+        targetValue = if (showLyrics || (ambientHidden && ambientHasLyrics == true)) 1f else 0f,
         animationSpec = AuraMotion.scheme.slowEffectsSpec(),
         label = "npVisualizerLyrics"
     )
