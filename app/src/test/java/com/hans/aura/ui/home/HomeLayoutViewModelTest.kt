@@ -1,5 +1,6 @@
 package com.hans.aura.ui.home
 
+import android.os.Looper
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
@@ -18,16 +19,7 @@ import com.hans.aura.data.LibraryFilter
 import com.hans.aura.data.MusicSource
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.Session
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,9 +29,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.CopyOnWriteArrayList
+import org.robolectric.Shadows.shadowOf
 
 /** HomeViewModel follows the Home layout and the profile's pins. */
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class HomeLayoutViewModelTest {
     private val session = Session("http://localhost", "layout-user", "Test", "token", "device")
@@ -54,7 +46,6 @@ class HomeLayoutViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         app = ApplicationProvider.getApplicationContext()
         app.jellyfin.auth.installSession(session)
         LibraryCache.clear()
@@ -84,11 +75,25 @@ class HomeLayoutViewModelTest {
 
     private fun answer(name: String, type: String) = listOf(JellyfinItem(id = name, name = name, type = type))
 
-    /** A cancelled load still returns from IO through Main: wait, so resetMain cannot race it. */
+    /**
+     * Runs the real main looper until [done]. Replacing Dispatchers.Main instead would
+     * race coroutines that earlier tests left behind.
+     */
+    private fun pumpUntil(done: () -> Boolean) {
+        val deadline = System.nanoTime() + 5_000_000_000
+        while (true) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (done()) return
+            check(System.nanoTime() < deadline) { "Timed out" }
+            Thread.sleep(2)
+        }
+    }
+
+    /** A cancelled load still returns from IO through Main: wait for it. */
     private fun closeModels() {
         val loads = store.keys().mapNotNull { store[it]?.viewModelScope?.coroutineContext?.job }
         store.clear()
-        runBlocking { withTimeout(5_000) { loads.joinAll() } }
+        pumpUntil { loads.all { it.isCompleted } }
     }
 
     private fun newModel(): HomeViewModel {
@@ -104,17 +109,18 @@ class HomeLayoutViewModelTest {
         MusicSources.install(originalSource)
         LibraryCache.clear()
         app.jellyfin.auth.clear()
-        Dispatchers.resetMain()
     }
 
-    private suspend fun settled(): HomeUiState =
-        withTimeout(5_000) { model.state.first { !it.loading && it.fullyCached } }
+    private fun settled(): HomeUiState {
+        pumpUntil { model.state.value.let { !it.loading && it.fullyCached } }
+        return model.state.value
+    }
 
     private fun hideAllBut(vararg shown: HomeSection) =
         HomeLayouts.update(HomeLayout(hidden = HomeSection.entries.toSet() - shown.toSet()))
 
     @Test
-    fun `the default layout loads every shelf and asks for no pins`() = runBlocking {
+    fun `the default layout loads every shelf and asks for no pins`() {
         model = newModel()
         val state = settled()
         assertEquals(
@@ -126,7 +132,7 @@ class HomeLayoutViewModelTest {
     }
 
     @Test
-    fun `hidden rows are not fetched`() = runBlocking {
+    fun `hidden rows are not fetched`() {
         hideAllBut(HomeSection.ARTISTS)
         model = newModel()
         val state = settled()
@@ -136,7 +142,7 @@ class HomeLayoutViewModelTest {
     }
 
     @Test
-    fun `a Home with every row hidden settles without a request`() = runBlocking {
+    fun `a Home with every row hidden settles without a request`() {
         hideAllBut()
         model = newModel()
         val state = settled()
@@ -146,7 +152,7 @@ class HomeLayoutViewModelTest {
     }
 
     @Test
-    fun `showing a row fetches only that row and reordering fetches nothing`() = runBlocking {
+    fun `showing a row fetches only that row and reordering fetches nothing`() {
         hideAllBut(HomeSection.ARTISTS)
         model = newModel()
         settled()
@@ -165,7 +171,7 @@ class HomeLayoutViewModelTest {
     }
 
     @Test
-    fun `pinning a loaded playlist needs no request and unpinning removes it`() = runBlocking {
+    fun `pinning a loaded playlist needs no request and unpinning removes it`() {
         model = newModel()
         settled()
         requests.clear()
@@ -178,7 +184,7 @@ class HomeLayoutViewModelTest {
     }
 
     @Test
-    fun `pins are looked up by id, keep pin order and skip deleted playlists`() = runBlocking {
+    fun `pins are looked up by id, keep pin order and skip deleted playlists`() {
         listOf("p3", "gone", "p1").forEach { HomePins.toggle(session, it) }
         hideAllBut(HomeSection.PINNED)
         model = newModel()
@@ -196,7 +202,7 @@ class HomeLayoutViewModelTest {
     }
 
     @Test
-    fun `another profile's pins do not reach this Home`() = runBlocking {
+    fun `another profile's pins do not reach this Home`() {
         HomePins.toggle(session.copy(userId = "someone-else"), "p1")
         model = newModel()
         assertTrue(settled().pinned.isNullOrEmpty())
