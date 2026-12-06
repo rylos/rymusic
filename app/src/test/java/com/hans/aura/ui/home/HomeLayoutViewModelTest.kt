@@ -2,6 +2,7 @@ package com.hans.aura.ui.home
 
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
@@ -20,6 +21,8 @@ import com.hans.aura.data.Session
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -81,15 +84,22 @@ class HomeLayoutViewModelTest {
 
     private fun answer(name: String, type: String) = listOf(JellyfinItem(id = name, name = name, type = type))
 
-    private fun newModel(): HomeViewModel {
+    /** A cancelled load still returns from IO through Main: wait, so resetMain cannot race it. */
+    private fun closeModels() {
+        val loads = store.keys().mapNotNull { store[it]?.viewModelScope?.coroutineContext?.job }
         store.clear()
+        runBlocking { withTimeout(5_000) { loads.joinAll() } }
+    }
+
+    private fun newModel(): HomeViewModel {
+        closeModels()
         val factory = viewModelFactory { initializer { HomeViewModel(app) } }
         return ViewModelProvider.create(store, factory)[HomeViewModel::class]
     }
 
     @After
     fun tearDown() {
-        store.clear()
+        closeModels()
         HomeLayouts.reset()
         MusicSources.install(originalSource)
         LibraryCache.clear()
