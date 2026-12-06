@@ -13,7 +13,9 @@ import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import com.hans.aura.AuraApp
 import com.hans.aura.data.Fixtures
+import com.hans.aura.data.ItemsResponse
 import com.hans.aura.data.JellyfinItem
+import com.hans.aura.data.LibraryFilter
 import com.hans.aura.data.MusicSource
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.Session
@@ -83,6 +85,7 @@ class ItalianLayoutTest {
         val base = requireNotNull(MusicSources.current)
         MusicSources.install(object : MusicSource by base {
             override val id = "italian-layout-test"
+            override suspend fun browse(query: LibraryFilter.ItemsQuery, cachePrefix: String?) = ItemsResponse()
             override suspend fun cached(prefix: String): List<JellyfinItem>? = null
             override fun cache(prefix: String, items: List<JellyfinItem>) {}
             override suspend fun item(itemId: String): JellyfinItem? = null
