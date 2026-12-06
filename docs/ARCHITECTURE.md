@@ -346,7 +346,7 @@ samples that are being played, and get them from a **read-only tap, not an audio
   requesting frames as soon as the picture is at rest.
 
 **Track waveform** does not use the tap. `TrackWaveforms` opens the direct-play stream a second
-time (`MusicSource.streamTarget`), decodes it on one background-priority thread and keeps 512
+time (`MusicSource.streamTarget`) into a temporary file, with a read timeout, decodes it on one background-priority thread and keeps 512
 bytes per track in `cacheDir/waveforms` (at most 3,000 files, least recently used go first).
 Player and output are not involved. Dolby/DTS tracks and tracks over an hour keep the plain
 seek bar. `endSession` and `switchSession` both clear the cache. `WavySeekBar` draws either

@@ -11,6 +11,7 @@ import com.hans.aura.model.Track
 import com.hans.aura.util.AuraLog
 import com.hans.aura.util.AuraTag
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
@@ -25,6 +26,14 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import okhttp3.Headers.Companion.toHeaders
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 /** Loudness of a whole track in [SIZE] equal steps, one unsigned byte each. */
 @Immutable
@@ -109,7 +118,7 @@ class TrackWaveforms internal constructor(
     private val decode: suspend (Track) -> TrackWaveform?
 ) {
     constructor(directory: File, source: MusicSource, sessionKey: () -> String?) :
-        this(directory, sessionKey, decode = { decodeWaveform(source, it) })
+        this(directory, sessionKey, decode = { decodeWaveform(source, it, File(directory, "stream.tmp")) })
 
     private val worker = ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, LinkedBlockingQueue()) { task ->
         Thread({
@@ -192,18 +201,80 @@ class TrackWaveforms internal constructor(
 private const val MAX_DURATION_MS = 60L * 60L * 1000L
 private const val CODEC_TIMEOUT_US = 10_000L
 
+/** Room for an hour of CD-quality FLAC; larger files keep the plain seek bar. */
+private const val MAX_STREAM_BYTES = 400L * 1024 * 1024
+
+private val streamClient by lazy { OkHttpClient.Builder().readTimeout(15, TimeUnit.SECONDS).build() }
+
 /**
- * Reads [track] a second time from the same authenticated direct-play URL and
- * decodes it into a [WaveformBuilder]. Independent of the player: playback keeps
- * its own source, decoder and output. Dolby/DTS bitstreams are left alone.
+ * Downloads [url] into [file]; false when the server refuses it or it exceeds
+ * [maxBytes]. MediaExtractor's own HTTP client has no read timeout and cannot be
+ * interrupted, so a stalled server would hold the only worker. Here a stall
+ * ends with the client's timeout, and cancelling the caller ends it at once.
  */
-private suspend fun decodeWaveform(source: MusicSource, track: Track): TrackWaveform? {
+internal suspend fun downloadStream(
+    client: OkHttpClient,
+    url: String,
+    headers: Map<String, String>,
+    file: File,
+    maxBytes: Long = MAX_STREAM_BYTES
+): Boolean = coroutineScope {
+    val call = client.newCall(Request.Builder().url(url).headers(headers.toHeaders()).build())
+    val canceller = launch(Dispatchers.Default, CoroutineStart.UNDISPATCHED) {
+        try {
+            awaitCancellation()
+        } finally {
+            call.cancel()
+        }
+    }
+    try {
+        call.execute().use { response ->
+            if (!response.isSuccessful) return@coroutineScope false
+            val input = response.body?.byteStream() ?: return@coroutineScope false
+            file.parentFile?.mkdirs()
+            file.outputStream().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > maxBytes) return@coroutineScope false
+                    output.write(buffer, 0, count)
+                }
+            }
+            true
+        }
+    } catch (e: IOException) {
+        // A cancelled call fails with an IOException: report the cancellation instead.
+        ensureActive()
+        throw e
+    } finally {
+        canceller.cancel()
+    }
+}
+
+/**
+ * Reads [track] a second time from the same authenticated direct-play URL, into
+ * [download], and decodes it into a [WaveformBuilder]. Independent of the player:
+ * playback keeps its own source, decoder and output. Dolby/DTS bitstreams are left alone.
+ */
+private suspend fun decodeWaveform(source: MusicSource, track: Track, download: File): TrackWaveform? {
     if (track.isAtmos || track.durationMs > MAX_DURATION_MS) return null
     val target = source.streamTarget(track.id, track.container)
+    try {
+        if (!downloadStream(streamClient, target.url, target.headers, download)) return null
+        return decodeFile(download)
+    } finally {
+        download.delete()
+    }
+}
+
+private suspend fun decodeFile(file: File): TrackWaveform? {
     val extractor = MediaExtractor()
     var codec: MediaCodec? = null
     try {
-        extractor.setDataSource(target.url, target.headers)
+        extractor.setDataSource(file.path)
         val index = (0 until extractor.trackCount).firstOrNull {
             extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
         } ?: return null
