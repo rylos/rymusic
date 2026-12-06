@@ -55,14 +55,14 @@ internal fun SmartCover(app: AuraApp, id: String, serverUrl: String, modifier: M
             covers.isNotEmpty() -> CoverImage(covers.first(), serverUrl, 480, Modifier.fillMaxSize())
             else -> Box(
                 Modifier.fillMaxSize().background(
-                    Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHigh))
+                    Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.45f), colors.primary.copy(alpha = 0.08f)))
                 ),
                 Alignment.Center
             ) {
                 androidx.compose.material3.Icon(
                     painterResource(iconOf(playlist)),
                     contentDescription = null,
-                    tint = colors.onPrimaryContainer,
+                    tint = colors.primary,
                     modifier = Modifier.fillMaxSize(0.4f)
                 )
             }
