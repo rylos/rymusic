@@ -1,0 +1,594 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "8c31eb0b0070e13f41379a55eb94a382",
+    "entities": [
+      {
+        "tableName": "library_lists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `savedAtMs` INTEGER NOT NULL, `items` TEXT NOT NULL, PRIMARY KEY(`key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "savedAtMs",
+            "columnName": "savedAtMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "items",
+            "columnName": "items",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "key"
+          ]
+        }
+      },
+      {
+        "tableName": "atmos_catalogs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `savedAtMs` INTEGER NOT NULL, `albumIds` TEXT NOT NULL, `trackIds` TEXT NOT NULL, PRIMARY KEY(`key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "savedAtMs",
+            "columnName": "savedAtMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "albumIds",
+            "columnName": "albumIds",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trackIds",
+            "columnName": "trackIds",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "key"
+          ]
+        }
+      },
+      {
+        "tableName": "index_scopes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `key` TEXT NOT NULL, `ready` INTEGER NOT NULL, `watermarkMs` INTEGER NOT NULL, `refreshedAtMs` INTEGER NOT NULL, `fullPassAtMs` INTEGER NOT NULL, `itemDrift` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ready",
+            "columnName": "ready",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "watermarkMs",
+            "columnName": "watermarkMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "refreshedAtMs",
+            "columnName": "refreshedAtMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullPassAtMs",
+            "columnName": "fullPassAtMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemDrift",
+            "columnName": "itemDrift",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_index_scopes_key",
+            "unique": true,
+            "columnNames": [
+              "key"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_index_scopes_key` ON `${TABLE_NAME}` (`key`)"
+          }
+        ]
+      },
+      {
+        "tableName": "index_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pk` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `scopeId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, `sortName` TEXT NOT NULL, `cleanName` TEXT NOT NULL, `album` TEXT, `albumId` TEXT, `albumArtist` TEXT, `year` INTEGER, `dateCreatedMs` INTEGER, `runTimeTicks` INTEGER, `favorite` INTEGER NOT NULL, `playCount` INTEGER NOT NULL, `lastPlayedMs` INTEGER, `positionTicks` INTEGER, `atmos` INTEGER NOT NULL, FOREIGN KEY(`scopeId`) REFERENCES `index_scopes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "pk",
+            "columnName": "pk",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scopeId",
+            "columnName": "scopeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortName",
+            "columnName": "sortName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cleanName",
+            "columnName": "cleanName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "album",
+            "columnName": "album",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "albumId",
+            "columnName": "albumId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "albumArtist",
+            "columnName": "albumArtist",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "year",
+            "columnName": "year",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dateCreatedMs",
+            "columnName": "dateCreatedMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "runTimeTicks",
+            "columnName": "runTimeTicks",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "favorite",
+            "columnName": "favorite",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playCount",
+            "columnName": "playCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastPlayedMs",
+            "columnName": "lastPlayedMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "positionTicks",
+            "columnName": "positionTicks",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "atmos",
+            "columnName": "atmos",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "pk"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_index_items_scopeId_kind_id",
+            "unique": true,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_id` ON `${TABLE_NAME}` (`scopeId`, `kind`, `id`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_sortName_name",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "sortName",
+              "name"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_sortName_name` ON `${TABLE_NAME}` (`scopeId`, `kind`, `sortName`, `name`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_dateCreatedMs",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "dateCreatedMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_dateCreatedMs` ON `${TABLE_NAME}` (`scopeId`, `kind`, `dateCreatedMs`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_playCount",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "playCount"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_playCount` ON `${TABLE_NAME}` (`scopeId`, `kind`, `playCount`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_runTimeTicks",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "runTimeTicks"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_runTimeTicks` ON `${TABLE_NAME}` (`scopeId`, `kind`, `runTimeTicks`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_album",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "album"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_album` ON `${TABLE_NAME}` (`scopeId`, `kind`, `album`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_albumArtist",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "albumArtist"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_albumArtist` ON `${TABLE_NAME}` (`scopeId`, `kind`, `albumArtist`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_favorite",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "favorite"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_favorite` ON `${TABLE_NAME}` (`scopeId`, `kind`, `favorite`)"
+          },
+          {
+            "name": "index_index_items_scopeId_kind_atmos_albumId",
+            "unique": false,
+            "columnNames": [
+              "scopeId",
+              "kind",
+              "atmos",
+              "albumId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_items_scopeId_kind_atmos_albumId` ON `${TABLE_NAME}` (`scopeId`, `kind`, `atmos`, `albumId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "index_scopes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "scopeId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "index_payloads",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`itemPk` INTEGER NOT NULL, `json` TEXT NOT NULL, PRIMARY KEY(`itemPk`), FOREIGN KEY(`itemPk`) REFERENCES `index_items`(`pk`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "itemPk",
+            "columnName": "itemPk",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "json",
+            "columnName": "json",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "itemPk"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "index_items",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "itemPk"
+            ],
+            "referencedColumns": [
+              "pk"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "index_genres",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`itemPk` INTEGER NOT NULL, `name` TEXT NOT NULL, `cleanName` TEXT NOT NULL, PRIMARY KEY(`itemPk`, `name`), FOREIGN KEY(`itemPk`) REFERENCES `index_items`(`pk`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "itemPk",
+            "columnName": "itemPk",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cleanName",
+            "columnName": "cleanName",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "itemPk",
+            "name"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_index_genres_cleanName",
+            "unique": false,
+            "columnNames": [
+              "cleanName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_genres_cleanName` ON `${TABLE_NAME}` (`cleanName`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "index_items",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "itemPk"
+            ],
+            "referencedColumns": [
+              "pk"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "index_artists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`itemPk` INTEGER NOT NULL, `artistId` TEXT NOT NULL, `name` TEXT NOT NULL, `cleanName` TEXT NOT NULL, `albumArtist` INTEGER NOT NULL, PRIMARY KEY(`itemPk`, `cleanName`, `albumArtist`), FOREIGN KEY(`itemPk`) REFERENCES `index_items`(`pk`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "itemPk",
+            "columnName": "itemPk",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artistId",
+            "columnName": "artistId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cleanName",
+            "columnName": "cleanName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "albumArtist",
+            "columnName": "albumArtist",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "itemPk",
+            "cleanName",
+            "albumArtist"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_index_artists_cleanName",
+            "unique": false,
+            "columnNames": [
+              "cleanName"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_index_artists_cleanName` ON `${TABLE_NAME}` (`cleanName`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "index_items",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "itemPk"
+            ],
+            "referencedColumns": [
+              "pk"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "index_playlist_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`scopeId` INTEGER NOT NULL, `playlistId` TEXT NOT NULL, `position` INTEGER NOT NULL, `itemId` TEXT NOT NULL, `audio` INTEGER NOT NULL, `playlistItemId` TEXT, PRIMARY KEY(`scopeId`, `playlistId`, `position`), FOREIGN KEY(`scopeId`) REFERENCES `index_scopes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "scopeId",
+            "columnName": "scopeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playlistId",
+            "columnName": "playlistId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemId",
+            "columnName": "itemId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "audio",
+            "columnName": "audio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playlistItemId",
+            "columnName": "playlistItemId",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "scopeId",
+            "playlistId",
+            "position"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "index_scopes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "scopeId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8c31eb0b0070e13f41379a55eb94a382')"
+    ]
+  }
+}

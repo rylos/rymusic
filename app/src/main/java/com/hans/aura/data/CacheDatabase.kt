@@ -47,9 +47,22 @@ interface CacheDao {
     fun clearAtmos()
 }
 
-@Database(entities = [CachedLibraryList::class, CachedAtmosCatalog::class], version = 1, exportSchema = true)
+@Database(
+    entities = [
+        CachedLibraryList::class, CachedAtmosCatalog::class,
+        IndexScope::class, IndexItem::class, IndexPayload::class, IndexGenre::class,
+        IndexArtist::class, IndexPlaylistEntry::class
+    ],
+    version = 2,
+    exportSchema = true
+)
 abstract class CacheDatabase : RoomDatabase() {
     abstract fun cacheDao(): CacheDao
+    abstract fun libraryIndexDao(): LibraryIndexDao
+
+    companion object {
+        val MIGRATIONS = arrayOf(LIBRARY_INDEX_MIGRATION)
+    }
 }
 
 /** Serialises writes, invalidations and reads without blocking the UI thread. */

@@ -156,6 +156,23 @@ class FakeJellyfinApi(
         fields: String
     ): ItemsResponse = nope("getSimilarArtists")
 
+    override suspend fun getIndexItems(
+        userId: String,
+        includeItemTypes: String,
+        parentId: String?,
+        ids: String?,
+        filters: String?,
+        minDateLastSaved: String?,
+        fields: String?,
+        sortBy: String,
+        sortOrder: String,
+        limit: Int,
+        startIndex: Int,
+        recursive: Boolean,
+        enableUserData: Boolean,
+        imageTypeLimit: Int
+    ): retrofit2.Response<ItemsResponse> = nope("getIndexItems")
+
     override suspend fun getPlaylistItems(playlistId: String, userId: String): ItemsResponse =
         nope("getPlaylistItems")
 

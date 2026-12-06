@@ -112,6 +112,27 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun `an index change reads the loaded range again once`() = runBlocking {
+        val model = model()
+        val before = (0 until 60).map { JellyfinItem(id = "$it", type = "MusicAlbum") }
+        withTimeout(5000) { queries.receive() }
+        withTimeout(5000) { requests.receive() }.complete(ItemsResponse(items = before, totalRecordCount = 60))
+        withTimeout(5000) { model.state.first { !it.loading && it.items.isNotEmpty() } }
+
+        model.onLibraryRevision(1)
+        val query = withTimeout(5000) { queries.receive() }
+        assertEquals(0 to 60, query.startIndex to query.limit)
+        assertEquals("rows stay on screen meanwhile", 60, model.state.value.items.size)
+        val after = listOf(JellyfinItem(id = "new", type = "MusicAlbum")) + before.dropLast(1)
+        withTimeout(5000) { requests.receive() }.complete(ItemsResponse(items = after, totalRecordCount = 61))
+        withTimeout(5000) { model.state.first { it.total == 61 } }
+        assertEquals(after.map { it.id }, model.state.value.items.map { it.id })
+
+        model.onLibraryRevision(1)
+        assertTrue(queries.tryReceive().isFailure)
+    }
+
+    @Test
     fun `changing sort during load starts a new request and ignores stale response`() = runBlocking {
         val model = model()
         val first = withTimeout(5000) { requests.receive() }

@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tv.material3.MaterialTheme
 import com.hans.aura.AuraApp
+import com.hans.aura.data.SmartPlaylists
 import com.hans.aura.model.Artist
 import com.hans.aura.model.CollectionItem
 import com.hans.aura.model.Track
@@ -70,6 +72,8 @@ import com.hans.aura.ui.common.filterPillShape
 import com.hans.aura.ui.common.requestFocusOnFrame
 import com.hans.aura.ui.nav.Screen
 import com.hans.aura.ui.player.PlayerConnection
+import com.hans.aura.ui.smart.rememberSmartPlaylists
+import com.hans.aura.ui.smart.smartPlaylistMenu
 import com.hans.aura.ui.theme.AuraColors
 import com.hans.aura.ui.theme.AuraMotion
 import com.hans.aura.ui.theme.AuraShapes
@@ -95,6 +99,7 @@ internal fun LibraryScreen(
     onOpenArtist: (Artist) -> Unit,
     onSwitchCategory: (Screen) -> Unit = {},
     likedOnly: Boolean = false,
+    onEditSmartPlaylist: (String) -> Unit = {},
     initialFocus: Boolean = false,
     viewModel: LibraryViewModel = viewModel(
         // The tabs share a ViewModel store within the signed-in session.
@@ -104,14 +109,19 @@ internal fun LibraryScreen(
 ) {
     val session = app.jellyfin.auth.session ?: return
     val state by viewModel.state.collectAsState()
-    val items = state.items
-    val hasMoreItems = items.size < state.total
+    val smartCapable = kind == "Playlists" && !likedOnly && app.container.source.id == "jellyfin"
+    val smartPlaylists = rememberSmartPlaylists(app, enabled = smartCapable)
+    // Smart playlists lead the server's own; sorting and paging concern only the latter.
+    val items = if (smartPlaylists.isEmpty()) state.items else smartPlaylists + state.items
+    val hasMoreItems = state.items.size < state.total
     val tracks = items.filterIsInstance<Track>()
     val current by player.current.collectAsState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(refreshKey) { viewModel.onRefreshKey(refreshKey) }
     LaunchedEffect(viewModel) { viewModel.refreshLikedIfEvicted() }
+    val libraryRevision by app.container.media.libraryRevisions.collectAsState()
+    LaunchedEffect(libraryRevision, state.initialized, state.loading) { viewModel.onLibraryRevision(libraryRevision) }
 
     fun trackMenu(track: Track, onRemove: (() -> Unit)? = null) =
         com.hans.aura.ui.common.ContextMenuHost.open(
@@ -122,8 +132,17 @@ internal fun LibraryScreen(
             )
         )
 
+    val focusKeeper = remember(state.jumpTick) { com.hans.aura.ui.common.FocusKeeper() }
+    val newSmartFocus = focusKeeper.requesterFor(NEW_SMART)
     fun albumMenu(item: CollectionItem) =
-        com.hans.aura.ui.common.ContextMenuHost.open(
+        if (SmartPlaylists.isSmart(item.id)) com.hans.aura.ui.common.ContextMenuHost.open(
+            smartPlaylistMenu(app, player, scope, item, onEditSmartPlaylist) {
+                // Move first: focus on a card that disappears would fall back to the rail.
+                val at = items.indexOfFirst { it.id == item.id }
+                val neighbour = items.getOrNull(at + 1) ?: items.getOrNull(at - 1)
+                (neighbour?.let { focusKeeper.requesterFor(it.id) } ?: newSmartFocus).requestFocusOnFrame()
+            }
+        ) else com.hans.aura.ui.common.ContextMenuHost.open(
             com.hans.aura.ui.common.ContextMenus.forAlbum(
                 app, player, scope, item, onOpenArtist = onOpenArtist
             )
@@ -153,7 +172,7 @@ internal fun LibraryScreen(
         }
     }
     LaunchedEffect(gridState, nearGridEnd, items.size) {
-        if (kind != "Tracks" && nearGridEnd && state.initialized && items.isNotEmpty() && hasMoreItems) {
+        if (kind != "Tracks" && nearGridEnd && state.initialized && state.items.isNotEmpty() && hasMoreItems) {
             viewModel.loadNextPage()
         }
     }
@@ -168,14 +187,13 @@ internal fun LibraryScreen(
     val contentFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val azPillFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val railFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-    val focusKeeper = remember(state.jumpTick) { com.hans.aura.ui.common.FocusKeeper() }
     var focusedId by androidx.compose.runtime.saveable.rememberSaveable(state.jumpTick) { mutableStateOf<String?>(null) }
     val viewportKey = state.jumpTick to state.cacheKey
     val backFocusKey = remember(focusTick) { viewportKey }
     com.hans.aura.ui.common.RestoreFocusOnBack(focusTick, contentFocus, focusedId, focusKeeper,
-        ready = items.isNotEmpty(),
+        ready = items.isNotEmpty() || focusedId == NEW_SMART,
         cancelled = viewportKey != backFocusKey ||
-            (state.initialized && !state.loading && items.isEmpty()))
+            (state.initialized && !state.loading && items.isEmpty() && focusedId != NEW_SMART))
     com.hans.aura.ui.common.InitialFocusOnPush(initialFocus, contentFocus,
         ready = items.isNotEmpty(),
         cancelled = state.initialized && !state.loading && items.isEmpty())
@@ -184,7 +202,7 @@ internal fun LibraryScreen(
         pendingGridFocus = viewModel.state.value.let { it.jumpTick to it.cacheKey }
     }
     val firstItemFocus = items.firstOrNull()?.let { focusKeeper.requesterFor(it.id) }
-    LibraryGridFocus(pendingGridFocus, state, firstItemFocus ?: contentFocus)
+    LibraryGridFocus(pendingGridFocus, state.copy(items = items), firstItemFocus ?: contentFocus)
 
     Column(Modifier.fillMaxSize()) {
         if (likedOnly) {
@@ -250,6 +268,18 @@ internal fun LibraryScreen(
                     }
                 )
             }
+            if (smartCapable) {
+                SortPill(
+                    label = stringResource(R.string.smart_new),
+                    selected = false,
+                    modifier = Modifier.focusRequester(newSmartFocus),
+                    leadingIcon = R.drawable.ic_playlist_add,
+                    onClick = {
+                        focusedId = NEW_SMART
+                        onEditSmartPlaylist("")
+                    }
+                )
+            }
             // A-Z jump pill: only where the grid is alphabetical (Albums/Artists).
             if (state.azCapable) {
                 SortPill(
@@ -312,7 +342,7 @@ internal fun LibraryScreen(
         }
         val viewport: @Composable BoxScope.() -> Unit = {
             when {
-                state.error != null && items.isEmpty() -> ErrorPane(
+                state.error != null && state.items.isEmpty() -> ErrorPane(
                     message = stringResource(R.string.error_load),
                     detail = state.error?.resolve(),
                     onRetry = { viewModel.retry() }
@@ -401,7 +431,11 @@ internal fun LibraryScreen(
                             item = item,
                             serverUrl = session.serverUrl,
                             size = 210.dp,
-                            badge = if (kind == "Albums" && item.id in state.atmosAlbumIds) "ATMOS" else null,
+                            badge = when {
+                                kind == "Albums" && item.id in state.atmosAlbumIds -> "ATMOS"
+                                SmartPlaylists.isSmart(item.id) -> stringResource(R.string.smart_badge)
+                                else -> null
+                            },
                             focusKeeper = focusKeeper,
                             onFocused = { focusedId = it },
                             // Only album covers have loops; and only the visible
@@ -459,6 +493,9 @@ internal fun LibraryScreen(
         }
     }
 }
+
+/** Focus id of the "New smart playlist" pill, so BACK from the editor returns to it. */
+private const val NEW_SMART = "new-smart"
 
 /** Sort pill: active = filled amber, focused = thick outline. Clicking the
  *  active pill (see call site) flips its direction. */

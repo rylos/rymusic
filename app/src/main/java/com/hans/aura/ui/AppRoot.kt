@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -64,6 +65,7 @@ import com.hans.aura.ui.player.PlayerConnection
 import com.hans.aura.ui.queue.QueueScreen
 import com.hans.aura.ui.search.SearchScreen
 import com.hans.aura.ui.settings.SettingsScreen
+import com.hans.aura.ui.smart.SmartPlaylistEditorScreen
 import com.hans.aura.ui.shell.DebugWiring
 import com.hans.aura.ui.shell.MirrorWiring
 import com.hans.aura.ui.shell.NavigationRailLayout
@@ -213,6 +215,7 @@ fun AppRoot() {
             val session = app.jellyfin.auth.session ?: return@LaunchedEffect
             runCatching {
                 app.container.media.refreshLibraryList()
+                app.container.libraryIndex.refresh()
             }.onFailure { android.util.Log.w("AURA_LIBS", "library list refresh failed: ${it.message}") }
         }
     }
@@ -220,6 +223,13 @@ fun AppRoot() {
     // Home publishes the launcher channel when it loads; other start screens may never open it.
     LaunchedEffect(Unit) {
         if (startScreen != Screen.Home) session?.let { refreshHomeChannel(app, it) }
+    }
+
+    // Local library index (opt-in): catch up on launch, on every return to the app and
+    // after the library selection changed. A no-op while the setting is off.
+    LifecycleResumeEffect(sessionViewModels.refreshKey) {
+        app.container.libraryIndex.refresh()
+        onPauseOrDispose { }
     }
 
     // Keep the screen awake while music plays (no screensaver mid-album).
@@ -448,6 +458,7 @@ private fun DestinationHost(
             onOpenCollection = actions::onOpenCollection,
             onOpenArtist = actions::onOpenArtist,
             onSwitchCategory = actions::onSwitchLibraryCategory,
+            onEditSmartPlaylist = actions::onEditSmartPlaylist,
             likedOnly = top == Screen.Liked,
             initialFocus = pendingFocus
         )
@@ -517,7 +528,15 @@ private fun DestinationHost(
             onBack = actions::onBack,
             focusTick = focusTick,
             initialFocus = pendingFocus,
-            onOpenArtist = actions::onOpenArtist
+            onOpenArtist = actions::onOpenArtist,
+            onEditSmartPlaylist = actions::onEditSmartPlaylist
+        )
+
+        is Screen.SmartPlaylistEditor -> SmartPlaylistEditorScreen(
+            app = app,
+            playlistId = top.id,
+            onBack = actions::onBack,
+            initialFocus = pendingFocus
         )
 
         is Screen.Artist -> ArtistScreen(

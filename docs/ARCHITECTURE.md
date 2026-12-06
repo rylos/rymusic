@@ -22,7 +22,7 @@ flowchart LR
         SQ["SourceQueries"]
         MS["MusicSource → JellyfinSource"]
         Repo["MediaRepository · LibraryFilter"]
-        Cache["LibraryCache · AtmosCatalog (Room)"]
+        Cache["LibraryCache · AtmosCatalog · LibraryIndex (Room)"]
     end
     subgraph Play["playback/ + player/controller/"]
         Ctrl["PlaybackController · QueueRegistry"]
@@ -87,7 +87,7 @@ data/               JellyfinApi, JellyfinClient (OkHttp + shared Json, one Retro
                     last server, separate keys), Prefs (aura_prefs), LibraryFilter (query
                     construction + hidden-library rules), CacheDatabase (Room), LibraryCache
                     (24h TTL + refresh stamps), PagedLibrary, AtmosCatalog, AtmosBrowse,
-                    AtmosFilter, Favorites,
+                    AtmosFilter, Favorites, LibraryIndex + LibraryIndexSync (opt-in local library),
                     Mixes, LyricsStore, Lrclib, DeviceNames, MediaRepository (main-safe
                     browse facade), MusicSource + JellyfinSource (the backend seam),
                     SourceQueries (the browse path screens use)
@@ -141,7 +141,8 @@ and its `CacheDisk` adapter, then wires the long-lived stores in dependency orde
    Home layout as a `StateFlow`.
 4. `MirrorServer` — device name + stored pairing token (needs the application context).
 5. `JellyfinClient` — session store + Retrofit; needs readable prefs.
-6. `MediaRepository` — main-safe facade over the browse layer, over the client.
+6. `LibraryIndex` and `MediaRepository` — the opt-in local library and the main-safe facade
+   over the browse layer, both over the client.
 7. `JellyfinSource` — the `MusicSource` this build targets, over the client and the
    repository; installed into `MusicSources` right after construction.
 
@@ -487,6 +488,41 @@ carries `LibraryFilter.cacheSuffix()`.
 can be refetched and cached; affected keys must be evicted on server mutations.
 **Refresh library now** in Settings clears cached lists and triggers screen reloads.
 
+### Local library index
+
+`LibraryIndex` (Settings > Library > **Fast library index**, off by default) keeps tracks,
+albums, artists, album artists, genres and ordered playlist rows in the `index_*` tables of
+`aura-cache.db`. `MediaRepository` asks it first for library tabs, sorts, A-Z, genre pages,
+search and playlist rows. Null always means "ask the server": the setting is off, the first
+sync has not finished, the query shape is unknown, or the database failed. Home and album
+pages keep their own path.
+
+A scope is one server + user + set of visible libraries. Hidden libraries are never read in;
+another selection builds a new scope. `endSession` and `switchSession` both call `reset()`,
+which stops the sync and deletes the rows.
+
+`LibraryIndexSync` runs on one background-priority thread at launch and on resume, at most
+every five minutes. Jellyfin 12.4 reports new and edited items (`minDateLastSaved`) but not
+deletions, and not the favourites or plays of other clients, so a refresh also reads the
+liked ids and the latest plays, and compares totals; an unexplained total starts an id
+reconciliation. Every seven days, and on **Refresh library now**, everything is read again.
+
+Ordering uses the server's own `SortName` and its tie rules. Known differences: a play count
+reset or a replaced cover made elsewhere can take until the next full pass; search does not
+look at `OriginalTitle` or ask server search plugins; "Most played" treats never-played items
+as one group; Random is drawn once per browse, so its pages never repeat or miss an item.
+
+### Smart playlists
+
+`SmartPlaylists` stores rule definitions as JSON in `Prefs`, per server + user. They are user
+data, not cache: sign-out, profile switch and a library refresh keep them. Until the first
+change a profile has four ready-made ones. Tracks are never stored; `LibraryIndex.smartTracks`
+turns the rules into SQL on every open, so the index must be on and synced.
+
+They surface as a `Playlist` whose id starts with `smart:`. `MediaRepository` answers for those
+ids (item, rows, browse by parent) and never sends one to the server, so the detail screen,
+menus and playback need no second path. They are not offered as "Add to playlist" targets.
+
 Large lists use 60-item pages, mapping Jellyfin's `TotalRecordCount` to the domain
 `MediaPage.total`. `PagedLibrary` holds browse state in-process.
 
@@ -518,7 +554,7 @@ at localhost.
 Every exit path funnels through `ui/shell/SessionActions.endSession`, in this order: stop
 playback and release the controller (which stops `PlaybackService`), clear the player
 registry and session caches (including `LibraryCache`, `PagedLibrary`, `AtmosCatalog`,
-`ArtworkSeedCache` and `TrackWaveforms`), then drop the credentials. Getting the order wrong leaves the old
+`LibraryIndex`, `ArtworkSeedCache` and `TrackWaveforms`), then drop the credentials. Getting the order wrong leaves the old
 server streaming under a login screen, or resolves new-server item ids against old-server
 metadata.
 
@@ -579,7 +615,7 @@ picking any other sort or filter clears the letter first.
   `scripts/common.sh`, whose hardcoded macOS JDK/SDK paths must be adapted elsewhere;
   the README provides equivalent direct Gradle commands.
 - JVM tests (`app/src/test/`, ~80 files) cover the data layer (`LibraryFilter`,
-  `LibraryCache` + Room persistence, `AtmosCatalog`/`AtmosFilter`, `DomainMapping`,
+  `LibraryCache` + Room persistence and migrations, `LibraryIndex`, `AtmosCatalog`/`AtmosFilter`, `DomainMapping`,
   `AuthStore`, `Prefs`, source routing), lyrics (LRC, TTML, word timing, breaks, LRCLIB),
   playback (`PlaybackAnchor`, `PausedAudioOutput`, queue loading and ordering), focus and
   layout behaviour per screen, the mirror server, TV channel and search provider, and

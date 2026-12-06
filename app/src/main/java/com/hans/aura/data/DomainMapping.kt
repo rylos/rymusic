@@ -69,7 +69,7 @@ private fun JellyfinItem.toTrack(): Track {
         isFavorite = userData?.isFavorite == true,
         resumePositionMs = userData?.playbackPositionTicks?.let { it / 10_000L },
         playCount = userData?.playCount ?: 0,
-        lastPlayedAtMs = parseLastPlayedAtMs(userData?.lastPlayedDate),
+        lastPlayedAtMs = parseServerDateMs(userData?.lastPlayedDate),
         trackGainDb = normalizationGain,
         albumGainDb = albumNormalizationGain
     )
@@ -135,7 +135,7 @@ private fun List<NameId>?.toArtistRefs(): List<ArtistRef> =
     orEmpty().map { ArtistRef(id = it.id, name = it.name) }
 
 /** Atmos = DD+ with JOC object coding; only E-AC3 JOC survives as Atmos. */
-private fun JellyfinItem.hasAtmosStream(): Boolean =
+internal fun JellyfinItem.hasAtmosStream(): Boolean =
     mediaSources?.any { source ->
         source.mediaStreams?.any { stream ->
             stream.codec.equals("eac3", ignoreCase = true) &&
@@ -144,7 +144,7 @@ private fun JellyfinItem.hasAtmosStream(): Boolean =
         } == true
     } == true
 
-private fun parseLastPlayedAtMs(raw: String?): Long? {
+internal fun parseServerDateMs(raw: String?): Long? {
     if (raw.isNullOrBlank()) return null
     return runCatching { Instant.parse(raw).toEpochMilli() }.getOrNull()
         ?: runCatching { OffsetDateTime.parse(raw).toInstant().toEpochMilli() }.getOrNull()

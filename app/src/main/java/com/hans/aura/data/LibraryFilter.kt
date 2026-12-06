@@ -254,6 +254,14 @@ object LibraryFilter {
     }
 
     /**
+     * Parents the local index reads music from: the whole server (null) when
+     * nothing is hidden, otherwise only the visible libraries. Same rule as
+     * [queryItems], so a hidden library is never read into the index either.
+     */
+    internal fun musicParents(): List<String?> =
+        if (isActive()) librariesFor("Audio").map { it.id } else listOf(null)
+
+    /**
      * Suffix appended to every cache key (LibraryCache + PagedLibrary) so data
      * fetched under one selection can never be served under another. Empty when
      * nothing is hidden, i.e. the historical key = the cache key.

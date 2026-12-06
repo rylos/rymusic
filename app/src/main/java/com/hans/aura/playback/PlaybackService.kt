@@ -115,7 +115,9 @@ class PlaybackService : MediaSessionService() {
         // without them gets neither, so nothing 404s on every tick and no
         // socket reconnect loop is ever started.
         if (app.container.source.reportsPlayState) {
-            reporter = PlaybackReporter(app.jellyfin, player) { audioOutput.released }
+            reporter = PlaybackReporter(app.jellyfin, player, onPlayReported = app.container.libraryIndex::recordPlay) {
+                audioOutput.released
+            }
                 .also { it.start() }
             // Insert remote items without interrupting playback; only start
             // playing if the queue was empty beforehand.
@@ -292,6 +294,7 @@ internal class PlaybackReporter(
     private val scope: kotlinx.coroutines.CoroutineScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob()
     ),
+    private val onPlayReported: suspend (itemId: String) -> Unit = {},
     private val isOutputReleased: () -> Boolean = { false }
 ) {
     private var playSessionId: String = java.util.UUID.randomUUID().toString()
@@ -371,7 +374,10 @@ internal class PlaybackReporter(
                         )
                         scope.launch {
                             runCatching {
-                                jellyfin.api.reportPlaybackStart(report).invalidateHistoryOnSuccess(id)
+                                val response = jellyfin.api.reportPlaybackStart(report).invalidateHistoryOnSuccess(id)
+                                if (response.isSuccessful && jellyfin.auth.session?.userId == session?.userId) {
+                                    onPlayReported(id)
+                                }
                             }.onFailure {
                                 AuraLog.w(AuraTag.REPORT, "playbackStart failed: ${it.message}")
                             }

@@ -101,7 +101,10 @@ lead line, instrumental-break dots and a per-track timing nudge. Online lookup v
 - **English and Italian** — the interface follows the TV's language.
 - **Fast starts** — library lists and the Atmos catalogue persist in a Room cache
   (24-hour lifetime, refreshable from Settings), and release builds ship a baseline
-  profile.
+  profile. The optional **Fast library index** (Settings > Library) keeps the whole library
+  list on the device, so browsing, sorting and search don't wait for the server.
+- **Smart playlists** — rule-based playlists (genre, artist, years, favourites, plays, date added)
+  in the Playlists tab, made with the remote and kept on the device. They need the Fast library index.
 
 ## Getting started
 

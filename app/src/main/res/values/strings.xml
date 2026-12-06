@@ -397,4 +397,94 @@
     <string name="volume_normalization_off">Off</string>
     <string name="volume_normalization_track">Track</string>
     <string name="volume_normalization_album">Album</string>
+
+    <!-- Local library index -->
+    <string name="index_title">Fast library index</string>
+    <string name="index_off">Keeps a copy of your library list on this device, so browsing, sorting and search don\'t wait for the server.</string>
+    <string name="index_starting">Checking the library…</string>
+    <string name="index_building">Building: %1$d of %2$d. Lists come from the server until it is done.</string>
+    <string name="index_updating">Updating: %1$d of %2$d.</string>
+    <plurals name="index_ready">
+        <item quantity="one">Ready: %1$d track. Updated %2$s.</item>
+        <item quantity="other">Ready: %1$d tracks. Updated %2$s.</item>
+    </plurals>
+    <string name="index_refresh_failed">The last update did not finish. Aura uses the previous copy and tries again when you reopen it.</string>
+    <string name="index_build_failed">Could not finish. Lists come from the server; Aura tries again when you reopen it.</string>
+
+    <!-- Smart playlists -->
+    <string name="smart_badge">SMART</string>
+    <string name="smart_label">Smart playlist</string>
+    <string name="smart_new">New smart playlist</string>
+    <string name="smart_edit">Edit</string>
+    <string name="smart_duplicate">Duplicate</string>
+    <string name="smart_delete">Delete</string>
+    <string name="smart_cancel">Cancel</string>
+    <string name="smart_save">Save</string>
+    <string name="smart_play">Play</string>
+    <string name="smart_shuffle">Shuffle</string>
+    <string name="smart_copy_name">%1$s (copy)</string>
+    <string name="smart_delete_title">Delete %1$s?</string>
+    <string name="smart_delete_message">Only the rules are deleted. Your music stays where it is.</string>
+    <string name="smart_unavailable">Smart playlists need the Fast library index. Turn it on in Settings, or wait until it is built.</string>
+    <string name="smart_ready_favorites">Favourites shuffle</string>
+    <string name="smart_ready_never_played">Never played</string>
+    <string name="smart_ready_forgotten">Forgotten for 3 months</string>
+    <string name="smart_ready_recent">Recently added</string>
+
+    <!-- Smart playlist editor -->
+    <string name="smart_offer_title">Smart playlists need the Fast library index</string>
+    <string name="smart_offer_message">Aura picks their tracks from a copy of your library list on this device. The first copy is built in the background; you can turn it off again in Settings.</string>
+    <string name="smart_offer_accept">Turn on</string>
+    <string name="smart_offer_decline">Not now</string>
+    <string name="smart_title_new">New smart playlist</string>
+    <string name="smart_title_edit">Edit smart playlist</string>
+    <string name="smart_name">Name</string>
+    <string name="smart_default_name">My smart playlist</string>
+    <string name="smart_match">Tracks must match</string>
+    <string name="smart_match_all">All rules</string>
+    <string name="smart_match_any">Any rule</string>
+    <string name="smart_add_rule">Add rule</string>
+    <string name="smart_remove">Remove</string>
+    <string name="smart_order">Order</string>
+    <string name="smart_limit">At most</string>
+    <string name="smart_building">The library index is still being built, so genres, artists and the count are not available yet.</string>
+    <string name="smart_choice_empty">Nothing to choose from yet</string>
+    <string name="smart_choice_jump">Left and right jump to the next letter</string>
+    <string name="smart_discard_title">Discard your changes?</string>
+    <string name="smart_discard_message">The smart playlist stays as it was before.</string>
+    <string name="smart_discard">Discard</string>
+    <string name="smart_keep_editing">Keep editing</string>
+    <string name="smart_less">Less</string>
+    <string name="smart_more">More</string>
+    <string name="smart_field_genre">Genre</string>
+    <string name="smart_field_artist">Artist</string>
+    <string name="smart_field_years">Years</string>
+    <string name="smart_field_favorite">Is a favourite</string>
+    <string name="smart_field_never_played">Never played</string>
+    <string name="smart_field_not_played_for">Not played for</string>
+    <string name="smart_field_played_at_least">Played at least</string>
+    <string name="smart_field_played_at_most">Played at most</string>
+    <string name="smart_field_added_within">Added within</string>
+    <string name="smart_sort_random">Random</string>
+    <string name="smart_sort_recently_added">Recently added</string>
+    <string name="smart_sort_most_played">Most played</string>
+    <string name="smart_sort_least_recently_played">Least recently played</string>
+    <string name="smart_sort_year">Year, newest first</string>
+    <string name="smart_sort_title">Title</string>
+    <plurals name="smart_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="smart_times">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+    <plurals name="smart_tracks">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="smart_matches">
+        <item quantity="one">%1$d track matches</item>
+        <item quantity="other">%1$d tracks match</item>
+    </plurals>
 </resources>

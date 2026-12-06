@@ -65,6 +65,31 @@ interface JellyfinApi {
         @Query("nameStartsWithOrGreater") nameStartsWithOrGreater: String? = null
     ): ItemsResponse
 
+    /**
+     * Pages for the local library index. Returns the [retrofit2.Response] because the next
+     * delta starts from the server's own clock (the Date header): no item field exposes
+     * DateLastSaved. `minDateLastSaved` (spec 12.4.0) covers metadata and playlist edits only;
+     * despite its name `minDateLastSavedForUser` filters the same column, so favourites and
+     * plays have to be read separately.
+     */
+    @GET("Items")
+    suspend fun getIndexItems(
+        @Query("userId") userId: String,
+        @Query("IncludeItemTypes") includeItemTypes: String,
+        @Query("ParentId") parentId: String? = null,
+        @Query("Ids") ids: String? = null,
+        @Query("Filters") filters: String? = null,
+        @Query("minDateLastSaved") minDateLastSaved: String? = null,
+        @Query("Fields") fields: String? = null,
+        @Query("SortBy") sortBy: String = "SortName",
+        @Query("SortOrder") sortOrder: String = "Ascending",
+        @Query("Limit") limit: Int,
+        @Query("StartIndex") startIndex: Int = 0,
+        @Query("Recursive") recursive: Boolean = true,
+        @Query("EnableUserData") enableUserData: Boolean = true,
+        @Query("ImageTypeLimit") imageTypeLimit: Int = 1
+    ): retrofit2.Response<ItemsResponse>
+
     @GET("Items/{itemId}")
     suspend fun getItem(
         @retrofit2.http.Path("itemId") itemId: String,

@@ -50,6 +50,9 @@ object Favorites {
     /** Same, for code that only has the id (after a toggle it is always known). */
     fun isFavorite(itemId: String): Boolean = overrides[itemId] == true
 
+    /** Session toggle for [itemId], or null when it was not touched this session. */
+    internal fun overrideFor(itemId: String): Boolean? = overrides[itemId]
+
     private fun set(itemId: String, value: Boolean) {
         overrides = overrides + (itemId to value)
     }

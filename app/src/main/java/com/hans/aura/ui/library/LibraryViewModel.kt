@@ -122,6 +122,7 @@ class LibraryViewModel(
     // AppRoot's refreshKey starts at 0; the first LaunchedEffect(0) must not
     // double-load what init already fetched.
     private var refreshKeySeen = 0
+    private var libraryRevisionSeen = app.container.media.libraryRevisions.value
 
     private val userId: String get() = app.jellyfin.auth.session?.userId ?: ""
     private val playlistUserId = userId.takeIf { kind == "Playlists" }
@@ -156,6 +157,24 @@ class LibraryViewModel(
             current.error != null || app.container.media.hasCachedPage(current.cacheKey)
         ) return
 
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            loadPage(current.cacheKey, generation, replaceLoadedRange = true)
+        }
+    }
+
+    /**
+     * An index sync changed the library. Rows keep their ids, so reading the loaded range
+     * again leaves scroll and focus where they are; a Random order stays as it was drawn.
+     */
+    fun onLibraryRevision(revision: Long) {
+        if (revision == libraryRevisionSeen) return
+        val current = _state.value
+        // The screen calls again when the load in progress ends.
+        if (!current.initialized || current.loading) return
+        libraryRevisionSeen = revision
+        if (current.sort == SortMode.RANDOM || current.error != null) return
         val generation = ++loadGeneration
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -225,6 +244,7 @@ class LibraryViewModel(
     private fun reload(resetViewport: Boolean = false) {
         val generation = ++loadGeneration
         playlistRevisionSeen = currentPlaylistRevision()
+        libraryRevisionSeen = app.container.media.libraryRevisions.value
         loadJob?.cancel()
         val current = _state.value
         val effective = current.atmosCapable && (current.atmosView || AtmosFilter.on)

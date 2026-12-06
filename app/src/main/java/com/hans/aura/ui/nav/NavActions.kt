@@ -45,6 +45,8 @@ internal interface NavActions {
     fun onOpenGenre(name: String)
     fun onOpenCollection(item: CollectionItem)
     fun onOpenArtist(item: MediaArtist)
+    /** A blank [id] starts a new smart playlist. */
+    fun onEditSmartPlaylist(id: String)
 }
 
 /**
@@ -231,6 +233,8 @@ internal class NavState(
             PerfTrace.beginScreenLoad("artist")
             push(Screen.Artist(item))
         }
+
+        override fun onEditSmartPlaylist(id: String) = push(Screen.SmartPlaylistEditor(id))
     }
 }
 

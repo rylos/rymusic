@@ -382,4 +382,99 @@
     <string name="volume_normalization_off">Spento</string>
     <string name="volume_normalization_track">Brano</string>
     <string name="volume_normalization_album">Album</string>
+
+    <!-- Local library index -->
+    <string name="index_title">Indice veloce della libreria</string>
+    <string name="index_off">Tiene su questo dispositivo una copia dell\'elenco della libreria, così navigazione, ordinamento e ricerca non aspettano il server.</string>
+    <string name="index_starting">Controllo della libreria…</string>
+    <string name="index_building">Creazione: %1$d di %2$d. Fino alla fine gli elenchi arrivano dal server.</string>
+    <string name="index_updating">Aggiornamento: %1$d di %2$d.</string>
+    <plurals name="index_ready">
+        <item quantity="one">Pronto: %1$d brano. Aggiornato %2$s.</item>
+        <item quantity="many">Pronto: %1$d brani. Aggiornato %2$s.</item>
+        <item quantity="other">Pronto: %1$d brani. Aggiornato %2$s.</item>
+    </plurals>
+    <string name="index_refresh_failed">L\'ultimo aggiornamento non è terminato. Aura usa la copia precedente e riprova quando la riapri.</string>
+    <string name="index_build_failed">Creazione non riuscita. Gli elenchi arrivano dal server; Aura riprova quando la riapri.</string>
+
+    <!-- Smart playlists -->
+    <string name="smart_badge">SMART</string>
+    <string name="smart_label">Playlist intelligente</string>
+    <string name="smart_new">Nuova playlist intelligente</string>
+    <string name="smart_edit">Modifica</string>
+    <string name="smart_duplicate">Duplica</string>
+    <string name="smart_delete">Elimina</string>
+    <string name="smart_cancel">Annulla</string>
+    <string name="smart_save">Salva</string>
+    <string name="smart_play">Riproduci</string>
+    <string name="smart_shuffle">Casuale</string>
+    <string name="smart_copy_name">%1$s (copia)</string>
+    <string name="smart_delete_title">Eliminare %1$s?</string>
+    <string name="smart_delete_message">Vengono eliminate solo le regole. La tua musica resta dov\'è.</string>
+    <string name="smart_unavailable">Le playlist intelligenti richiedono l\'Indice veloce della libreria. Attivalo nelle Impostazioni o aspetta che sia pronto.</string>
+    <string name="smart_ready_favorites">Preferiti in ordine casuale</string>
+    <string name="smart_ready_never_played">Mai ascoltati</string>
+    <string name="smart_ready_forgotten">Non ascoltati da 3 mesi</string>
+    <string name="smart_ready_recent">Aggiunti di recente</string>
+
+    <!-- Smart playlist editor -->
+    <string name="smart_offer_title">Le playlist intelligenti richiedono l\'Indice veloce della libreria</string>
+    <string name="smart_offer_message">Aura sceglie i brani da una copia dell\'elenco della libreria su questo dispositivo. La prima copia viene creata in background; puoi disattivarla nelle Impostazioni.</string>
+    <string name="smart_offer_accept">Attiva</string>
+    <string name="smart_offer_decline">Non ora</string>
+    <string name="smart_title_new">Nuova playlist intelligente</string>
+    <string name="smart_title_edit">Modifica playlist intelligente</string>
+    <string name="smart_name">Nome</string>
+    <string name="smart_default_name">La mia playlist intelligente</string>
+    <string name="smart_match">I brani devono rispettare</string>
+    <string name="smart_match_all">Tutte le regole</string>
+    <string name="smart_match_any">Almeno una regola</string>
+    <string name="smart_add_rule">Aggiungi regola</string>
+    <string name="smart_remove">Rimuovi</string>
+    <string name="smart_order">Ordine</string>
+    <string name="smart_limit">Al massimo</string>
+    <string name="smart_building">L\'indice della libreria è ancora in creazione: generi, artisti e conteggio non sono ancora disponibili.</string>
+    <string name="smart_choice_empty">Ancora niente da scegliere</string>
+    <string name="smart_choice_jump">Sinistra e destra passano alla lettera successiva</string>
+    <string name="smart_discard_title">Annullare le modifiche?</string>
+    <string name="smart_discard_message">La playlist intelligente resta com\'era prima.</string>
+    <string name="smart_discard">Non salvare</string>
+    <string name="smart_keep_editing">Continua a modificare</string>
+    <string name="smart_less">Meno</string>
+    <string name="smart_more">Più</string>
+    <string name="smart_field_genre">Genere</string>
+    <string name="smart_field_artist">Artista</string>
+    <string name="smart_field_years">Anni</string>
+    <string name="smart_field_favorite">È tra i preferiti</string>
+    <string name="smart_field_never_played">Mai ascoltato</string>
+    <string name="smart_field_not_played_for">Non ascoltato da</string>
+    <string name="smart_field_played_at_least">Ascoltato almeno</string>
+    <string name="smart_field_played_at_most">Ascoltato al massimo</string>
+    <string name="smart_field_added_within">Aggiunto negli ultimi</string>
+    <string name="smart_sort_random">Casuale</string>
+    <string name="smart_sort_recently_added">Aggiunti di recente</string>
+    <string name="smart_sort_most_played">Più ascoltati</string>
+    <string name="smart_sort_least_recently_played">Non ascoltati da più tempo</string>
+    <string name="smart_sort_year">Anno, dal più recente</string>
+    <string name="smart_sort_title">Titolo</string>
+    <plurals name="smart_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="smart_times">
+        <item quantity="one">%1$d volta</item>
+        <item quantity="many">%1$d volte</item>
+        <item quantity="other">%1$d volte</item>
+    </plurals>
+    <plurals name="smart_tracks">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="many">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
+    <plurals name="smart_matches">
+        <item quantity="one">%1$d brano trovato</item>
+        <item quantity="many">%1$d brani trovati</item>
+        <item quantity="other">%1$d brani trovati</item>
+    </plurals>
 </resources>

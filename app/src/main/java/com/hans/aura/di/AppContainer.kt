@@ -6,16 +6,19 @@ import com.hans.aura.data.CacheDatabase
 import com.hans.aura.data.CacheDisk
 import com.hans.aura.data.AtmosCatalog
 import com.hans.aura.BuildConfig
+import com.hans.aura.R
 import com.hans.aura.data.AtmosFilter
 import com.hans.aura.data.HomeLayouts
 import com.hans.aura.data.JellyfinClient
 import com.hans.aura.data.LibraryCache
+import com.hans.aura.data.LibraryIndex
 import com.hans.aura.data.MediaRepository
 import com.hans.aura.data.MusicSource
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.PlaylistEditOutcome
 import com.hans.aura.data.PlaylistWrites
 import com.hans.aura.data.Prefs
+import com.hans.aura.data.SmartPlaylists
 import com.hans.aura.playback.AudioTap
 import com.hans.aura.playback.TrackWaveforms
 import com.hans.aura.remote.MirrorServer
@@ -152,7 +155,8 @@ class SessionMutations {
 class AppContainer(context: Context) {
 
     private val appContext: Context = context.applicationContext
-    val cacheDatabase = Room.databaseBuilder(appContext, CacheDatabase::class.java, "aura-cache.db").build()
+    val cacheDatabase = Room.databaseBuilder(appContext, CacheDatabase::class.java, "aura-cache.db")
+        .addMigrations(*CacheDatabase.MIGRATIONS).build()
     private val cacheDisk = CacheDisk(cacheDatabase.cacheDao())
 
     /** Retrofit-backed Jellyfin client (auth store, api, device id). */
@@ -163,6 +167,12 @@ class AppContainer(context: Context) {
      * read-modify-write, adds, moves). See [PlaylistWrites].
      */
     val playlistWrites = PlaylistWrites()
+
+    /** Opt-in local copy of the library, read by [media] when it is ready. */
+    val libraryIndex: LibraryIndex
+
+    /** Rule-based playlists kept on this device, evaluated by [libraryIndex]. */
+    val smartPlaylists: SmartPlaylists
 
     /** Browse/query facade ViewModels and screens should prefer. */
     val media: MediaRepository
@@ -199,7 +209,16 @@ class AppContainer(context: Context) {
         MirrorServer.init(appContext)
 
         jellyfin = JellyfinClient(appContext)
-        media = MediaRepository(jellyfin, { jellyfin.auth.session }, playlistWrites)
+        libraryIndex = LibraryIndex(cacheDatabase.libraryIndexDao(), { jellyfin.api }, { jellyfin.auth.session })
+        smartPlaylists = SmartPlaylists({ jellyfin.auth.session }) {
+            SmartPlaylists.readyMade(
+                favorites = appContext.getString(R.string.smart_ready_favorites),
+                neverPlayed = appContext.getString(R.string.smart_ready_never_played),
+                forgotten = appContext.getString(R.string.smart_ready_forgotten),
+                recent = appContext.getString(R.string.smart_ready_recent)
+            )
+        }
+        media = MediaRepository(jellyfin, { jellyfin.auth.session }, playlistWrites, libraryIndex, smartPlaylists)
         source = BackendFactory.create(jellyfin, media)
         // Hand the same instance to the call sites that live outside this graph
         // (the queue builder and the playback service).

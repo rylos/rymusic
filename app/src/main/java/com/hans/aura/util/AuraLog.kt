@@ -36,6 +36,9 @@ enum class AuraTag(val tag: String) {
     ARTIST("AURA_ARTIST"),
     PLAY("AURA_PLAY"),
 
+    /** Local library index: sync runs and fallbacks to the server. */
+    INDEX("AURA_INDEX"),
+
     /** Jellyfin remote-control websocket (PlaybackRemote). */
     REMOTE("AuraRemote"),
 
