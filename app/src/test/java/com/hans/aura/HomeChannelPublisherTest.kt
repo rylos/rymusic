@@ -12,6 +12,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.hans.aura.data.Fixtures
 import com.hans.aura.data.Prefs
 import com.hans.aura.tvchannel.HomeChannelPublisher
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -134,6 +137,37 @@ class HomeChannelPublisherTest {
     }
 
     @Test
+    fun albumsLoadedBeforeAClearAreNotPublished() {
+        val epoch = HomeChannelPublisher.epoch
+        HomeChannelPublisher.clear(app)
+        HomeChannelPublisher.publish(app, listOf(Fixtures.domainAlbum("first")), "http://example.test", epoch)
+        assertTrue(provider.inserted.isEmpty())
+    }
+
+    @Test
+    fun clearDuringAPublishLeavesTheChannelEmpty() {
+        val firstInsert = CountDownLatch(1)
+        val clearing = CountDownLatch(1)
+        provider.onInsert = {
+            firstInsert.countDown()
+            clearing.await(5, TimeUnit.SECONDS)
+        }
+        val publisher = thread {
+            val albums = (1..3).map { Fixtures.domainAlbum("album-$it") }
+            HomeChannelPublisher.publish(app, albums, "http://example.test")
+        }
+        assertTrue(firstInsert.await(5, TimeUnit.SECONDS))
+        val epoch = HomeChannelPublisher.epoch
+        val cleaner = thread { HomeChannelPublisher.clear(app) }
+        while (HomeChannelPublisher.epoch == epoch) Thread.sleep(1)
+        clearing.countDown()
+        publisher.join(5_000)
+        cleaner.join(5_000)
+        assertEquals(mapOf(12L to 8L), provider.programs)
+        assertEquals(1, provider.inserted.size)
+    }
+
+    @Test
     fun failedQueryDoesNotInsertDuplicatesAndClearDoesNotThrow() {
         provider.failQuery = true
         HomeChannelPublisher.publish(app, listOf(Fixtures.domainAlbum("first")), "http://example.test")
@@ -150,6 +184,7 @@ class HomeChannelPublisherTest {
         var renamed: Pair<Uri, String>? = null
         var failQuery = false
         var failInsert = false
+        var onInsert: () -> Unit = {}
         private var nextId = 20L
 
         override fun onCreate() = true
@@ -174,6 +209,7 @@ class HomeChannelPublisherTest {
             if (uri == TvContract.Channels.CONTENT_URI) return TvContract.buildChannelUri(7)
             assertEquals(TvContract.PreviewPrograms.CONTENT_URI, uri)
             if (failInsert) return null
+            onInsert()
             val program = ContentValues(requireNotNull(values))
             inserted.add(program)
             val id = nextId++

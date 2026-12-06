@@ -120,6 +120,7 @@ class HomeViewModel(private val app: AuraApp) : ViewModel() {
     private fun load() {
         loadJob?.cancel()
         val uid = userId
+        val channelEpoch = com.hans.aura.tvchannel.HomeChannelPublisher.epoch
         _state.update { it.copy(loading = true) }
         loadJob = viewModelScope.launch {
             // Session cache first: a fully cached Home does no network at all.
@@ -144,7 +145,7 @@ class HomeViewModel(private val app: AuraApp) : ViewModel() {
                 val serverUrl = app.jellyfin.auth.session?.serverUrl.orEmpty()
                 if (channelItems.isNotEmpty() && serverUrl.isNotBlank()) {
                     withContext(Dispatchers.IO) {
-                        com.hans.aura.tvchannel.HomeChannelPublisher.publish(app, channelItems, serverUrl)
+                        com.hans.aura.tvchannel.HomeChannelPublisher.publish(app, channelItems, serverUrl, channelEpoch)
                     }
                 }
             } catch (e: Exception) {

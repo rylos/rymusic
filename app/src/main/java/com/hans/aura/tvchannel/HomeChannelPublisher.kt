@@ -11,6 +11,7 @@ import com.hans.aura.R
 import com.hans.aura.data.AuthStore
 import com.hans.aura.model.Album
 import com.hans.aura.data.Prefs
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Publishes an Android TV Home Screen preview channel ("Aura — Recent & Atmos")
@@ -22,8 +23,19 @@ object HomeChannelPublisher {
     private val CHANNEL_URI = Uri.parse("content://android.media.tv/channel")
     private val PROGRAM_URI = Uri.parse("content://android.media.tv/preview_program")
 
-    fun publish(context: Context, items: List<Album>, serverUrl: String) {
-        if (items.isEmpty() || serverUrl.isBlank()) return
+    private val lock = Any()
+    private val clears = AtomicInteger()
+
+    /** Changes on every [clear]. Read it before loading what [publish] will show. */
+    val epoch: Int get() = clears.get()
+
+    /**
+     * Publishes nothing once the channel was cleared after [epoch] was read, and
+     * a publish already under way stops and is cleared with the rest: a signed-out
+     * profile's albums must not stay on the launcher.
+     */
+    fun publish(context: Context, items: List<Album>, serverUrl: String, epoch: Int = this.epoch): Unit = synchronized(lock) {
+        if (items.isEmpty() || serverUrl.isBlank() || epoch != this.epoch) return
         runCatching {
             val resolver = context.applicationContext.contentResolver
             val channelId = ensureChannel(context, resolver)
@@ -32,6 +44,7 @@ object HomeChannelPublisher {
             deletePrograms(resolver, channelId)
             val distinct = items.distinctBy { it.id }.take(12)
             distinct.forEachIndexed { idx, item ->
+                if (epoch != this.epoch) return
                 val values = buildProgramValues(channelId, item, serverUrl, weight = distinct.size - idx)
                 checkNotNull(resolver.insert(PROGRAM_URI, values))
             }
@@ -51,11 +64,15 @@ object HomeChannelPublisher {
     }
 
     fun clear(context: Context) {
-        runCatching {
-            val channelId = Prefs.tvChannelId
-            if (channelId > 0L) {
-                deletePrograms(context.applicationContext.contentResolver, channelId)
-                Log.i(TAG, "cleared programs for channelId=$channelId")
+        // Before taking the lock, so a running publish stops at its next program.
+        clears.incrementAndGet()
+        synchronized(lock) {
+            runCatching {
+                val channelId = Prefs.tvChannelId
+                if (channelId > 0L) {
+                    deletePrograms(context.applicationContext.contentResolver, channelId)
+                    Log.i(TAG, "cleared programs for channelId=$channelId")
+                }
             }
         }
     }

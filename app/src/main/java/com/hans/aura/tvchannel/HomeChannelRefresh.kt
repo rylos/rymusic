@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
  * a later visit to Home reuses what this loaded.
  */
 internal suspend fun refreshHomeChannel(context: Context, session: Session) = withContext(Dispatchers.IO) {
+    val epoch = HomeChannelPublisher.epoch
     val recentKey = "home_new:${session.userId}"
     val atmosKey = "home_atmos:${session.userId}"
     val cachedRecent = SourceQueries.cachedAlbums(recentKey)
@@ -29,9 +30,9 @@ internal suspend fun refreshHomeChannel(context: Context, session: Session) = wi
     val atmos = cachedAtmos ?: albums("atmos") {
         SourceQueries.homeAtmosAlbums(SourceQueries.atmosAlbumIds(), recentKey, atmosKey)
     }
-    // Signing out cancels this and clears the channel: do not fill it again.
+    // A profile switch cancels this without clearing the channel; a sign-out changes the epoch.
     ensureActive()
-    HomeChannelPublisher.publish(context, atmos + recent, session.serverUrl)
+    HomeChannelPublisher.publish(context, atmos + recent, session.serverUrl, epoch)
 }
 
 /** One failed query leaves the other's albums to publish. */
