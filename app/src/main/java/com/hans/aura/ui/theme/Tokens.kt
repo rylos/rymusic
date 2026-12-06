@@ -207,6 +207,21 @@ object AuraSizes {
     val seekGap: Dp = 4.dp
     val seekHandleHeight: Dp = 20.dp
 
+    // ---- Visualizer -----------------------------------------------------------
+    val visualizerHeight: Dp = 240.dp
+    val visualizerBarGap: Dp = 4.dp
+    val visualizerPeak: Dp = 2.dp
+    val visualizerCrest: Dp = 1.5.dp
+    val visualizerGlow: Dp = 18.dp
+
+    // The waveform seek bar keeps the height of the plain one and draws into the
+    // spacing around it, so the transport does not move when a waveform arrives.
+    val waveformAbove: Dp = 38.dp
+    val waveformBelow: Dp = 9.dp
+    val waveformBaseline: Dp = 18.dp
+    val waveformBar: Dp = 3.dp
+    val waveformBarGap: Dp = 2.dp
+
     // ---- Rows / lists ---------------------------------------------------------
     val trackRowHeight: Dp = 56.dp
     val trackIndexWidth: Dp = 36.dp

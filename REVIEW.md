@@ -37,7 +37,10 @@ Report correctness bugs before style issues.
 ### Playback and Atmos (`playback/`, `player/controller/`, `ui/player/`)
 - Streams are direct-play only. Flag any change that adds transcoding, decoding,
   in-app volume, crossfade, gain or audio effects. Each of these breaks E-AC-3 JOC
-  bitstream passthrough.
+  bitstream passthrough. `TapAudioSink` (visualizer) is a read-only observer around the
+  stock sink, not an effect: flag any change that makes it alter, delay or reconfigure
+  audio, or that adds an `AudioProcessor`. `TrackWaveforms` decodes a separate copy of the
+  stream for the seek bar and never feeds the player.
 - `player.volume` stays at `1f`. `SetVolume` must not appear in the advertised
   capabilities, and playback reports send `VolumeLevel = 100`.
 - Remote playback capabilities are advertised by `postCapabilities` in
@@ -59,8 +62,8 @@ Report correctness bugs before style issues.
   switches go through `SessionActions.switchSession`. Both follow the same order:
   `PlayerConnection.teardown()` (clear the queue registry, stop playback, release the
   controller and service), then cancel pending mutations, clear the session caches
-  (`LibraryCache`, `Favorites`, `PagedLibrary`, `AtmosCatalog`, `ArtworkSeedCache`), and
-  only then change credentials. A new session-scoped cache must be cleared in **both**
+  (`LibraryCache`, `Favorites`, `PagedLibrary`, `AtmosCatalog`, `ArtworkSeedCache`,
+  `TrackWaveforms`), and only then change credentials. A new session-scoped cache must be cleared in **both**
   functions.
 - `JellyfinClient.api` is a getter keyed by base URL. Flag code that caches a Retrofit
   instance across a server change. Pre-session flows such as Quick Connect must use

@@ -96,7 +96,9 @@ model/              MediaItem, Track, Album, Artist, Playlist, Genre, Artwork, M
 
 playback/           PlaybackService (ExoPlayer, AuthDataSourceFactory, PlaybackReporter),
                     PlaybackRemote (capabilities + websocket commands),
-                    PausedAudioOutput (releases a paused passthrough AudioTrack)
+                    PausedAudioOutput (releases a paused passthrough AudioTrack),
+                    AudioTap + SpectrumAnalyzer (read-only PCM for the visualizer),
+                    TrackWaveforms (decoded track shapes, disk cache)
 
 player/controller/  PlaybackController (MediaController, listeners, PlaybackAnchor clock),
                     QueueRegistry (in-process item registry + queue snapshot),
@@ -119,6 +121,7 @@ ui/common/          Components, PillsAndBadges, FocusSupport, ContextMenu(s), Co
                     FitText, BioDialog, ErrorPane, NavRequests, SharedArtwork,
                     ConnectedActions, AuraLoadingIndicator, MotionArtwork/MotionWindow,
                     UiText (text a ViewModel hands to the UI)
+ui/visualizer/      Visualizer (reusable live styles), VisualizerMotion (ballistics)
 ui/theme/           Theme (static scheme), Dynamic (artwork seed), DynamicScheme (HCT),
                     Tokens (incl. AuraMotion)
 ui/AppIntents.kt    parses SEARCH and VIEW intents (aura://item, search results)
@@ -318,6 +321,34 @@ reports carry `VolumeLevel = 100`.
 
 `PlaybackRemote.postCapabilities` sends a JSON body when the Jellyfin socket opens.
 
+### Visualizer
+
+Settings > Visualizer (`Prefs.visualizerStyle`) is off by default. Its live styles need the
+samples that are being played, and get them from a **read-only tap, not an audio effect**:
+
+- `TapAudioSink` wraps the stock `DefaultAudioSink` from the outside and forwards every call
+  and every buffer unchanged. It is deliberately not an `AudioProcessor` (Media3's
+  `TeeAudioProcessor` is one): the sink's processor chain and output selection stay as they
+  were, so E-AC-3/JOC passthrough is chosen and fed exactly as without it. Bitstreams are never
+  read or decoded; the live styles draw nothing while one plays. No `RECORD_AUDIO`, no
+  `android.media.audiofx`.
+- `AudioTap` (in `AppContainer`; service and UI share a process) stores samples only between
+  `acquire()` and `release()`, that is while a live style is on a started screen. Otherwise the
+  cost is one volatile read per buffer.
+- The sink is fed up to 0.75 s ahead of what is heard. The tap keeps the timestamp of each
+  buffer and reads the window around `AudioSink.getCurrentPositionUs`. Both are on the renderer
+  clock, which is continuous over gapless transitions; a flush (seek, stop) drops everything.
+- `LiveSpectrum` runs the FFT on its own thread, once per displayed frame. `Visualizer` applies
+  the ballistics and redraws its own layer without recomposing; after a pause it stops
+  requesting frames as soon as the picture is at rest.
+
+**Track waveform** does not use the tap. `TrackWaveforms` opens the direct-play stream a second
+time (`MusicSource.streamTarget`), decodes it on one background-priority thread and keeps 512
+bytes per track in `cacheDir/waveforms` (at most 3,000 files, least recently used go first).
+Player and output are not involved. Dolby/DTS tracks and tracks over an hour keep the plain
+seek bar. `endSession` and `switchSession` both clear the cache. `WavySeekBar` draws either
+shape in the same focus node, so a late waveform cannot drop focus.
+
 ### Queue behaviour
 
 `playQueue(items, startIndex, playWhenReady, resume)` is the single entry point. Callers state
@@ -461,8 +492,8 @@ at localhost.
 
 Every exit path funnels through `ui/shell/SessionActions.endSession`, in this order: stop
 playback and release the controller (which stops `PlaybackService`), clear the player
-registry and session caches (including `LibraryCache`, `PagedLibrary`, `AtmosCatalog` and
-`ArtworkSeedCache`), then drop the credentials. Getting the order wrong leaves the old
+registry and session caches (including `LibraryCache`, `PagedLibrary`, `AtmosCatalog`,
+`ArtworkSeedCache` and `TrackWaveforms`), then drop the credentials. Getting the order wrong leaves the old
 server streaming under a login screen, or resolves new-server item ids against old-server
 metadata.
 

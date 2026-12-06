@@ -51,6 +51,8 @@ both stay visible; the Atmos one is the badged tile.
 
 A full-screen player with an artwork-tinted background, a seek bar that waves while
 music plays, ±10 s jumps, shuffle, repeat, radio, a sleep timer and an "up next" peek.
+An optional visualizer (Settings > Visualizer) adds spectrum bars or waves in the colours
+of the artwork, or turns the seek bar into the waveform of the whole track.
 Lyrics are synced from Jellyfin (LRC, enhanced LRC with word timing, Jellyfin cues or
 TTML), with karaoke-style word highlighting, duet colours, translations beneath the
 lead line, instrumental-break dots and a per-track timing nudge. Online lookup via

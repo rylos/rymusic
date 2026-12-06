@@ -366,4 +366,14 @@
     <string name="home_hint_title">Niente da mostrare nella Home</string>
     <string name="home_hint_body">Alcune righe sono nascoste. Scegli cosa mostra la Home nelle Impostazioni, in Schermata Home.</string>
     <string name="home_hint_open_settings">Apri Impostazioni</string>
+
+    <string name="visualizer_title">Visualizzatore</string>
+    <string name="visualizer_off">Spento</string>
+    <string name="visualizer_spectrum">Spettro</string>
+    <string name="visualizer_wave">Onda</string>
+    <string name="visualizer_waveform">Forma d\'onda del brano</string>
+    <string name="visualizer_off_description">Nessun visualizzatore durante la riproduzione.</string>
+    <string name="visualizer_spectrum_description">Barre che seguono la musica, dai bassi agli alti. Non disponibile per l\'audio Dolby e DTS inviato direttamente al ricevitore.</string>
+    <string name="visualizer_wave_description">Onde che si gonfiano con la musica. Non disponibile per l\'audio Dolby e DTS inviato direttamente al ricevitore.</string>
+    <string name="visualizer_waveform_description">La barra di avanzamento prende la forma dell\'intero brano. Per disegnarla, ogni nuovo brano viene scaricato una seconda volta.</string>
 </resources>

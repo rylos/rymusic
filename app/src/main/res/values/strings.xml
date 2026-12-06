@@ -381,4 +381,14 @@
     <string name="home_hint_title">Nothing to show on Home</string>
     <string name="home_hint_body">Some rows are hidden. Choose what Home shows in Settings, under Home screen.</string>
     <string name="home_hint_open_settings">Open Settings</string>
+
+    <string name="visualizer_title">Visualizer</string>
+    <string name="visualizer_off">Off</string>
+    <string name="visualizer_spectrum">Spectrum</string>
+    <string name="visualizer_wave">Wave</string>
+    <string name="visualizer_waveform">Track waveform</string>
+    <string name="visualizer_off_description">Now Playing shows no visualizer.</string>
+    <string name="visualizer_spectrum_description">Bars in Now Playing that follow the music, from bass to treble. Not available for Dolby and DTS audio sent straight to the receiver.</string>
+    <string name="visualizer_wave_description">Waves in Now Playing that swell with the music. Not available for Dolby and DTS audio sent straight to the receiver.</string>
+    <string name="visualizer_waveform_description">The seek bar takes the shape of the whole track. Each new track is downloaded a second time to draw it.</string>
 </resources>

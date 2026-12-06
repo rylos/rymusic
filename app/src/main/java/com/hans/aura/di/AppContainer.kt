@@ -16,7 +16,10 @@ import com.hans.aura.data.MusicSources
 import com.hans.aura.data.PlaylistEditOutcome
 import com.hans.aura.data.PlaylistWrites
 import com.hans.aura.data.Prefs
+import com.hans.aura.playback.AudioTap
+import com.hans.aura.playback.TrackWaveforms
 import com.hans.aura.remote.MirrorServer
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -180,6 +183,12 @@ class AppContainer(context: Context) {
      */
     val source: MusicSource
 
+    /** Read-only PCM channel from the playback service to the visualizer. */
+    val audioTap = AudioTap()
+
+    /** Decoded track shapes for the waveform seek bar; cleared when a session ends. */
+    val waveforms: TrackWaveforms
+
     init {
         Prefs.init(appContext)
         LibraryCache.init(appContext)
@@ -195,6 +204,9 @@ class AppContainer(context: Context) {
         // Hand the same instance to the call sites that live outside this graph
         // (the queue builder and the playback service).
         MusicSources.install(source)
+        waveforms = TrackWaveforms(File(appContext.cacheDir, "waveforms"), source) {
+            jellyfin.auth.session?.let { "${it.serverUrl}|${it.userId}" }
+        }
         android.util.Log.i("AURA_SRC", "source=${source.id} backend=${BuildConfig.MUSIC_SOURCE}")
         // Proof for a device session that the gate is where it should be: the
         // Jellyfin-only session reporting / remote-control side is on or off.

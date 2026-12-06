@@ -1,5 +1,6 @@
 package com.hans.aura.playback
 
+import android.content.Context
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -9,6 +10,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -187,7 +189,7 @@ class PlaybackService : MediaSessionService() {
             deviceIdProvider = { app.jellyfin.deviceId }
         )
 
-        val renderersFactory = DefaultRenderersFactory(context)
+        val renderersFactory = TapRenderersFactory(context, app.container.audioTap)
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
 
@@ -240,6 +242,25 @@ class PlaybackService : MediaSessionService() {
         }
         super.onDestroy()
     }
+}
+
+/**
+ * The stock renderers with the stock sink, observed by the visualizer's [AudioTap].
+ * No audio processor is added and the sink's configuration is unchanged, so
+ * passthrough is chosen exactly as without it (see [AudioTap]).
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private class TapRenderersFactory(
+    context: Context,
+    private val tap: AudioTap
+) : DefaultRenderersFactory(context) {
+    override fun buildAudioSink(
+        context: Context,
+        enableFloatOutput: Boolean,
+        enableAudioOutputPlaybackParams: Boolean
+    ): AudioSink? =
+        super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+            ?.let { TapAudioSink(it, tap) }
 }
 
 /**

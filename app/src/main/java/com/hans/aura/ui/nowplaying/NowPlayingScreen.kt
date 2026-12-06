@@ -64,6 +64,7 @@ import com.hans.aura.model.Track
 import com.hans.aura.data.Mixes
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.Prefs
+import com.hans.aura.data.VisualizerStyle
 import com.hans.aura.remote.MirrorServer
 import com.hans.aura.ui.common.AutoFitMarqueeText
 import com.hans.aura.ui.common.InitialFocusOnPush
@@ -83,6 +84,8 @@ import com.hans.aura.ui.theme.AuraShapes
 import com.hans.aura.ui.theme.AuraSizes
 import com.hans.aura.ui.theme.AuraSpacing
 import com.hans.aura.ui.theme.AuraTypography
+import com.hans.aura.ui.visualizer.Visualizer
+import com.hans.aura.ui.visualizer.rememberTrackWaveform
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -261,10 +264,21 @@ private fun NowPlayingContent(
     val ambientExtrasVisible by remember { derivedStateOf { hudAlpha < 0.99f } }
     val wakeKeys = remember { mutableSetOf<Key>() }
 
+    val visualizerStyle = remember { Prefs.visualizerStyle }
+    val waveform = rememberTrackWaveform(
+        app.container.waveforms, currentItem, enabled = visualizerStyle == VisualizerStyle.WAVEFORM
+    )
+    val lyricsFraction by animateFloatAsState(
+        targetValue = if (showLyrics) 1f else 0f,
+        animationSpec = AuraMotion.scheme.slowEffectsSpec(),
+        label = "npVisualizerLyrics"
+    )
+
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier
             .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(lerp(colors.artworkWash, colors.background, dimFraction), colors.surface)))
             .onPreviewKeyEvent { event ->
                 if (event.key in wakeKeys) {
                     if (event.type == KeyEventType.KeyUp) wakeKeys.remove(event.key)
@@ -285,11 +299,18 @@ private fun NowPlayingContent(
                 false
             }
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(lerp(colors.artworkWash, colors.background, dimFraction), colors.surface)))
-        ) {
+        // First child: behind the cover, the controls and the lyrics.
+        Visualizer(
+            style = visualizerStyle,
+            tap = app.container.audioTap,
+            isPlaying = isPlaying,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(AuraSizes.visualizerHeight),
+            alpha = { nowPlayingVisualizerAlpha(hudAlpha, lyricsFraction, dimFraction) }
+        )
+        Column(Modifier.fillMaxSize()) {
             // Top controls auto-hide after a pause on the lyrics view; any key press
             // brings them back for another cycle. With no current track, keep them
             // visible so Back / Track remain an obvious way out.
@@ -522,7 +543,8 @@ private fun NowPlayingContent(
                                         onToggleDimMode = {
                                             dimMode = !dimMode
                                             Prefs.nowPlayingDimMode = dimMode
-                                        }
+                                        },
+                                        waveform = waveform
                                     )
                                 }
                             }
@@ -605,6 +627,15 @@ private fun NowPlayingContent(
             )
         }
     }
+}
+
+/**
+ * Full strength in ambient mode, quieter behind the controls and quieter still
+ * behind the lyrics, where text has to stay readable; dim mode halves it all.
+ */
+internal fun nowPlayingVisualizerAlpha(hudAlpha: Float, lyricsFraction: Float, dimFraction: Float): Float {
+    val track = 0.85f + (0.4f - 0.85f) * hudAlpha
+    return (track + (0.25f - track) * lyricsFraction) * (1f - 0.5f * dimFraction)
 }
 
 /** Clickable "jump to album/artist" line with a clear focus state. */

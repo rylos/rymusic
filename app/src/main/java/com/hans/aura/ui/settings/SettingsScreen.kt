@@ -318,6 +318,8 @@ fun SettingsScreen(
                 androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
             }
 
+            item { VisualizerSettings() }
+
             item {
                 androidx.tv.material3.Text(stringResource(R.string.settings_lyrics), style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
                 androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
