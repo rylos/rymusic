@@ -33,7 +33,34 @@ object Favorites {
     /** id -> isFavorite, for items toggled this session. Wins over UserData. */
     private var overrides by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
-    fun clear() { overrides = emptyMap() }
+    /** When each override was made, as a [mark]; [IN_FLIGHT] until the server has answered. */
+    private val madeAt = HashMap<String, Long>()
+    private var lastMark = 0L
+    private const val IN_FLIGHT = Long.MAX_VALUE
+
+    @Synchronized
+    fun clear() {
+        overrides = emptyMap()
+        madeAt.clear()
+    }
+
+    /** A point in time that [settle] can compare toggles with. */
+    @Synchronized
+    internal fun mark(): Long = lastMark
+
+    /**
+     * Decides between [server], read after [since], and a toggle made here. The toggle wins while
+     * it is in flight or when it is newer; otherwise another client changed the item afterwards,
+     * and an override that says something else is dropped.
+     */
+    @Synchronized
+    internal fun settle(itemId: String, server: Boolean, since: Long): Boolean {
+        val own = overrides[itemId] ?: return server
+        if (own == server || (madeAt[itemId] ?: 0L) > since) return own
+        overrides = overrides - itemId
+        madeAt.remove(itemId)
+        return server
+    }
 
     /** True when [item] is liked: session override first, then server UserData. */
     internal fun isFavoriteRaw(item: JellyfinItem): Boolean =
@@ -53,8 +80,10 @@ object Favorites {
     /** Session toggle for [itemId], or null when it was not touched this session. */
     internal fun overrideFor(itemId: String): Boolean? = overrides[itemId]
 
-    private fun set(itemId: String, value: Boolean) {
+    @Synchronized
+    private fun set(itemId: String, value: Boolean, inFlight: Boolean = false) {
         overrides = overrides + (itemId to value)
+        madeAt[itemId] = if (inFlight) IN_FLIGHT else ++lastMark
     }
 
     /**
@@ -63,11 +92,19 @@ object Favorites {
      *
      * Retrofit's Response never throws on 4xx/5xx, so the code decides — and a
      * failed toggle must undo the heart rather than leave the UI lying.
+     *
+     * [store] runs before the cached lists are dropped, so a list read right
+     * after that already finds the new state in the local index.
      */
-    suspend fun toggle(api: JellyfinApi, userId: String, item: MediaItem): Boolean? {
+    suspend fun toggle(
+        api: JellyfinApi,
+        userId: String,
+        item: MediaItem,
+        store: suspend (Boolean) -> Unit = {}
+    ): Boolean? {
         val before = isFavorite(item)
         val now = !before
-        set(item.id, now)
+        set(item.id, now, inFlight = true)
         val resp: retrofit2.Response<UserData> = try {
             if (now) api.markFavorite(item.id, userId) else api.unmarkFavorite(item.id, userId)
         } catch (t: Throwable) {
@@ -82,11 +119,15 @@ object Favorites {
             return null
         }
         // Trust the server's echoed UserData when it arrives.
-        resp.body()?.isFavorite?.let { set(item.id, it) }
+        set(item.id, resp.body()?.isFavorite ?: now)
         val after = isFavorite(item.id)
         Log.d(TAG, "item=${item.id} now=$after code=${resp.code()}")
-        evictCaches(userId, item)
-        LibraryCache.clearDiskLists()
+        try {
+            store(after)
+        } finally {
+            evictCaches(userId, item)
+            LibraryCache.clearDiskLists()
+        }
         return after
     }
 

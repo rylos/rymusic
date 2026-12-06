@@ -61,6 +61,9 @@ class LibraryIndex(
     internal var running: Job? = null
         private set
     private var runningKey: String? = null
+    private var runningForced = false
+    /** A manual refresh asked for while an ordinary one was running. */
+    private var forcePending = false
 
     /** Bumped by every local playlist edit, so an older server read cannot undo it. */
     private val playlistEdits = ConcurrentHashMap<String, Int>()
@@ -68,9 +71,16 @@ class LibraryIndex(
     /** Edited playlists whose new rows have not arrived yet; the server answers for them. */
     private val dirtyPlaylists = ConcurrentHashMap.newKeySet<String>()
 
-    /** Keeps a Random browse stable while it is paged. */
+    /**
+     * Keeps every Random browse stable while it is paged, also across syncs. Rows keep their
+     * key, and a deleted one only leaves a gap: closing it would move the offsets behind it.
+     */
+    private val randomOrders = ConcurrentHashMap<String, List<Long>>()
+
+    /** Bumped after every stored like, so a page read before it is not kept. */
     @Volatile
-    private var randomOrder: Pair<String, List<Long>>? = null
+    internal var favoriteWrites = 0
+        private set
 
     // ---- Lifecycle ------------------------------------------------------------
 
@@ -83,23 +93,47 @@ class LibraryIndex(
         if (!enabled()) return
         val session = session() ?: return
         val key = scopeKey(session)
-        if (running?.isActive == true && runningKey == key) return
+        if (running?.isActive == true && runningKey == key) {
+            if (force && !runningForced) forcePending = true
+            return
+        }
         running?.cancel()
         runningKey = key
+        runningForced = force
+        forcePending = false
         running = scope.launch {
-            val ready = runCatching { dao.scope(key)?.ready == true }.getOrDefault(false)
-            try {
-                val result = LibraryIndexSync(this@LibraryIndex, api(), session.userId, key).run(force)
-                if (result.changed) publishChange()
-                _status.value = Status.Ready(result.tracks, result.refreshedAtMs)
-            } catch (c: CancellationException) {
-                throw c
-            } catch (e: Exception) {
-                // Before the first full sync the server path keeps answering; after it, the
-                // last good copy does. Either way the next launch or resume tries again.
-                AuraLog.w(AuraTag.INDEX, "library index sync failed", e)
-                _status.value = Status.Failed(ready)
-            }
+            sync(session, key, force)
+            if (forceAgain(coroutineContext[Job])) sync(session, key, force = true)
+        }
+    }
+
+    /** Takes over a manual refresh that arrived during [job]; from here on a new one starts its own run. */
+    @Synchronized
+    private fun forceAgain(job: Job?): Boolean {
+        if (job !== running) return false
+        val again = forcePending
+        forcePending = false
+        runningForced = again
+        if (!again) runningKey = null
+        return again
+    }
+
+    private suspend fun sync(session: Session, key: String, force: Boolean) {
+        val ready = runCatching { dao.scope(key)?.ready == true }.getOrDefault(false)
+        val sync = LibraryIndexSync(this, api(), session.userId, key)
+        try {
+            val result = sync.run(force)
+            if (result.changed) publishChange(sync.removed)
+            _status.value = Status.Ready(result.tracks, result.refreshedAtMs)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            // Before the first full sync the server path keeps answering; after it, the
+            // last good copy does. Either way the next launch or resume tries again.
+            AuraLog.w(AuraTag.INDEX, "library index sync failed", e)
+            // What was stored before the failure is no change any more for the next run.
+            if (ready && sync.changes > 0) publishChange(sync.removed)
+            _status.value = Status.Failed(ready)
         }
     }
 
@@ -109,7 +143,8 @@ class LibraryIndex(
         running?.cancel()
         running = null
         runningKey = null
-        randomOrder = null
+        forcePending = false
+        randomOrders.clear()
         playlistEdits.clear()
         dirtyPlaylists.clear()
         _status.value = Status.Idle
@@ -128,11 +163,12 @@ class LibraryIndex(
 
     internal fun isCurrent(key: String): Boolean = enabled() && session()?.let(::scopeKey) == key
 
-    private fun publishChange() {
-        randomOrder = null
+    /** Random pages stay, or the list would be drawn again under the user; they only lose [removed]. */
+    private fun publishChange(removed: Set<String>) {
+        if (removed.isNotEmpty()) PagedLibrary.removeItems(removed)
         _revision.update { it + 1 }
-        LibraryCache.evictWhere { it.startsWith("lib_") }
-        PagedLibrary.evictWhere { it.startsWith("lib_") }
+        PagedLibrary.evictWhere { it.startsWith("lib_") && ":Random:" !in it }
+        LibraryCache.evictWhere { key -> STALE_AFTER_SYNC.any(key::startsWith) }
     }
 
     private fun scopeKey(session: Session): String = listOf(
@@ -244,12 +280,14 @@ class LibraryIndex(
      * hidden library still belongs to its playlist), so the server fills the gap.
      */
     suspend fun playlistItems(playlistId: String): List<JellyfinItem>? = read { scope ->
+        val edit = playlistEdit(playlistId)
+        if (playlistId in dirtyPlaylists) return@read null
         val entries = dao.entries(scope.id, playlistId).filter { it.audio }
-        if (entries.isEmpty() || playlistId in dirtyPlaylists) return@read null
+        if (entries.isEmpty() || edit != playlistEdit(playlistId)) return@read null
         val tracks = entries.map { it.itemId }.distinct().chunked(LibraryIndexDao.MAX_ARGS)
             .flatMap { dao.loadTracks(scope.id, it) }.associate { it.item.id to it.toWire() }
         if (entries.any { it.itemId !in tracks }) return@read null
-        entries.map { tracks.getValue(it.itemId).copy(playlistItemId = it.playlistItemId) }
+        IndexAnswer(entries.map { tracks.getValue(it.itemId).copy(playlistItemId = it.playlistItemId) })
     }
 
     /** Tracks a smart playlist selects now; Random is drawn anew on every call. */
@@ -306,9 +344,9 @@ class LibraryIndex(
             val args = filter.args.toTypedArray()
             if (random) {
                 val shape = "${filter.sql}${filter.args}"
-                val order = randomOrder?.takeIf { startIndex > 0 && it.first == shape }?.second
+                val order = randomOrders[shape]?.takeIf { startIndex > 0 }
                     ?: dao.selectPks(SimpleSQLiteQuery("SELECT pk ${filter.sql}", args)).shuffled()
-                        .also { randomOrder = shape to it }
+                        .also { randomOrders[shape] = it }
                 return@read ItemsResponse(hydrate(order.drop(startIndex).take(limit)), order.size, startIndex)
             }
             // The server ties SortName on Name in the same direction, every other field on
@@ -343,7 +381,7 @@ class LibraryIndex(
 
     private fun hydrate(pks: List<Long>): List<JellyfinItem> {
         val rows = hydrateByPk(pks)
-        return pks.mapNotNull { rows[it] }
+        return IndexAnswer(pks.mapNotNull { rows[it] })
     }
 
     // ---- Local changes --------------------------------------------------------
@@ -362,15 +400,20 @@ class LibraryIndex(
         }
     }
 
-    suspend fun setFavorite(itemId: String, favorite: Boolean) = write { dao.setFavorite(it.id, itemId, favorite) }
+    suspend fun setFavorite(itemId: String, favorite: Boolean) = write {
+        dao.setFavorite(it.id, itemId, favorite)
+        // Only the writer thread gets here.
+        favoriteWrites += 1
+    }
 
     /** The server counts a track as played when its playback starts; so does this. */
     suspend fun recordPlay(itemId: String) = write { dao.recordPlay(it.id, itemId, now()) }
 
     internal fun playlistEdit(playlistId: String): Int = playlistEdits[playlistId] ?: 0
 
-    internal fun playlistStored(playlistId: String) {
-        dirtyPlaylists.remove(playlistId)
+    /** The rows as of [edit] are stored; after a newer edit the server keeps answering. */
+    internal fun playlistStored(playlistId: String, edit: Int) = synchronized(playlistEdits) {
+        if (edit == playlistEdit(playlistId)) dirtyPlaylists.remove(playlistId)
     }
 
     /**
@@ -379,8 +422,10 @@ class LibraryIndex(
      */
     fun playlistChanged(playlistId: String) {
         if (!enabled()) return
-        dirtyPlaylists.add(playlistId)
-        playlistEdits.merge(playlistId, 1, Int::plus)
+        synchronized(playlistEdits) {
+            dirtyPlaylists.add(playlistId)
+            playlistEdits.merge(playlistId, 1, Int::plus)
+        }
         refetchPlaylist(playlistId)
     }
 
@@ -418,6 +463,9 @@ class LibraryIndex(
 
     companion object {
         private val SERVED_TYPES = setOf(IndexKind.TRACK, IndexKind.ALBUM, IndexKind.ARTIST, IndexKind.PLAYLIST)
+
+        /** Lists in [LibraryCache] that repeat what the index holds. */
+        private val STALE_AFTER_SYNC = listOf("lib_", "col:", "genre_albums:", "genre_tracks:", "genres:")
 
         private val SORT_COLUMNS = mapOf(
             "SortName" to "sortName", "Album" to "album", "AlbumArtist" to "albumArtist",
@@ -461,6 +509,9 @@ class LibraryIndex(
         }
     }
 }
+
+/** Marks a list read from the index: caching it for a day would only let it grow old. */
+internal class IndexAnswer(items: List<JellyfinItem>) : ArrayList<JellyfinItem>(items)
 
 /** Streams are kept only as far as the ATMOS badge and container label need them. */
 private fun JellyfinItem.payload(): JellyfinItem = copy(

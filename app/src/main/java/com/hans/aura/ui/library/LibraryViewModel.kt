@@ -115,6 +115,7 @@ class LibraryViewModel(
 
     private var loadJob: Job? = null
     private var loadGeneration = 0L
+    private var scanGeneration = 0L
     // AppRoot's refreshKey starts at 0; the first LaunchedEffect(0) must not
     // double-load what init already fetched.
     private var refreshKeySeen = 0
@@ -170,7 +171,14 @@ class LibraryViewModel(
         // The screen calls again when the load in progress ends.
         if (!current.initialized || current.loading) return
         libraryRevisionSeen = revision
-        if (current.sort == SortMode.RANDOM || current.error != null) return
+        if (current.error != null) return
+        if (current.sort == SortMode.RANDOM) {
+            // Only deleted items have left the stored page.
+            app.container.media.cachedPage(current.cacheKey)?.let { page ->
+                _state.update { it.copy(items = page.items, total = page.total) }
+            }
+            return
+        }
         val generation = ++loadGeneration
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -257,7 +265,7 @@ class LibraryViewModel(
                 jumpTick = if (resetViewport) it.jumpTick + 1 else it.jumpTick
             )
         }
-        scanAtmos(generation)
+        scanAtmos()
         loadJob = viewModelScope.launch {
             if (!isCurrentLoad(generation)) return@launch
             val cached = app.container.media.cachedLibraryPage(key, current.sort.sortBy)
@@ -316,17 +324,19 @@ class LibraryViewModel(
     }
 
     /** Whole-library Atmos scan for the badges; cached per session by the catalog. */
-    private fun scanAtmos(generation: Long) {
+    private fun scanAtmos() {
         if (!capable) return
+        // Not the load's: reading the list again must not discard a scan that is still running.
+        val generation = ++scanGeneration
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) { SourceQueries.atmosAlbumIds() }
             }.onSuccess { ids ->
-                if (generation != loadGeneration) return@onSuccess
+                if (generation != scanGeneration) return@onSuccess
                 _state.update { it.copy(atmosAlbumIds = ids) }
             }.onFailure {
                 if (it is CancellationException) throw it
-                if (generation != loadGeneration) return@onFailure
+                if (generation != scanGeneration) return@onFailure
                 Log.w(TAG, "atmos scan failed: ${it.message}")
             }
         }
