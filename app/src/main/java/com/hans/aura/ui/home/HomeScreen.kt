@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.currentCompositeKeyHashCode
 import androidx.compose.runtime.derivedStateOf
@@ -414,10 +415,27 @@ fun HomeScreen(
                 }
             }
         }
+        KeepHomeAtTop(listState, rows.map { it.key }, untouched = focusedShelfKey == null)
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row.contentType }) { index, row ->
                 row.content(this, index, keeperForShelf(row.key))
             }
+        }
+    }
+}
+
+/**
+ * Shelves load in any order, and a keyed list stays anchored to the row it
+ * showed first: rows arriving above it would end up off screen. Until a card
+ * has held focus, Home stays at its first row instead.
+ */
+@Composable
+internal fun KeepHomeAtTop(listState: LazyListState, rowKeys: List<String>, untouched: Boolean) {
+    val shown = remember { mutableStateOf(rowKeys) }
+    SideEffect {
+        if (shown.value != rowKeys) {
+            shown.value = rowKeys
+            if (untouched) listState.requestScrollToItem(0)
         }
     }
 }
