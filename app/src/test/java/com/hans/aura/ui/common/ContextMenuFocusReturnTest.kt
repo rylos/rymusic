@@ -26,6 +26,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.hans.aura.AuraApp
 import com.hans.aura.R
 import com.hans.aura.data.Fixtures
+import com.hans.aura.data.ItemsResponse
+import com.hans.aura.data.LibraryFilter
 import com.hans.aura.data.Session
 import com.hans.aura.model.Track
 import com.hans.aura.playback.PlaybackService
@@ -331,6 +333,7 @@ class ContextMenuFocusReturnTest {
         val base = requireNotNull(MusicSources.current)
         MusicSources.install(object : MusicSource by base {
             override val id = "repeated-entry-focus-test"
+            override suspend fun browse(query: LibraryFilter.ItemsQuery, cachePrefix: String?) = ItemsResponse()
             override suspend fun cached(prefix: String): List<JellyfinItem>? = null
             override fun cache(prefix: String, items: List<JellyfinItem>) {}
             override suspend fun item(itemId: String): JellyfinItem? = null

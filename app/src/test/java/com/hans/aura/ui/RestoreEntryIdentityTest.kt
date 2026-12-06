@@ -27,6 +27,7 @@ import com.hans.aura.data.ItemsResponse
 import com.hans.aura.data.JellyfinItem
 import com.hans.aura.data.LibraryCache
 import com.hans.aura.data.LibraryFilter
+import com.hans.aura.data.LibraryRef
 import com.hans.aura.data.MusicSource
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.NameId
@@ -240,6 +241,7 @@ class RestoreEntryIdentityTest {
         )
         MusicSources.install(object : MusicSource by base {
             override val id = "restore-entry-identity-test"
+            override suspend fun refreshLibraryList() = emptyList<LibraryRef>()
             // No play history and nothing cached, so every load is observable
             // and a fresh ViewModel always refetches.
             override val hasPlayHistory = false
