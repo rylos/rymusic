@@ -28,10 +28,13 @@ class PlaybackRemoteKeepAliveTest {
     private val server = MockWebServer()
     private val fromClient = LinkedBlockingQueue<String>()
     private lateinit var remote: PlaybackRemote
+    @Volatile private var serverSocket: WebSocket? = null
 
     @After
     fun tearDown() {
         remote.stop()
+        // An open socket keeps the server's queue busy and makes shutdown fail.
+        serverSocket?.close(1000, null)
         server.shutdown()
         app.jellyfin.auth.clear()
     }
@@ -39,6 +42,9 @@ class PlaybackRemoteKeepAliveTest {
     @Test
     fun serverKeepAliveIsNotAnswered() {
         val socket = object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                serverSocket = webSocket
+            }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 fromClient += text
                 webSocket.send("""{"MessageType":"KeepAlive"}""")
