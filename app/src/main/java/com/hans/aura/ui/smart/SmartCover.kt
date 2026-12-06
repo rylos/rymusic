@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.tv.material3.MaterialTheme
 import coil.compose.AsyncImage
 import com.hans.aura.AuraApp
 import com.hans.aura.R
@@ -25,6 +25,7 @@ import com.hans.aura.data.SmartPlaylist
 import com.hans.aura.model.Artwork
 import com.hans.aura.ui.common.artworkRequest
 import com.hans.aura.ui.common.url
+import com.hans.aura.ui.theme.SurfaceHigh
 
 /**
  * Artwork of a smart playlist, which has no image on the server: four covers of its
@@ -42,7 +43,7 @@ internal fun SmartCover(app: AuraApp, id: String, serverUrl: String, modifier: M
         value = playlist to playlist?.let { index.smartCovers(it) }.orEmpty()
     }
     val colors = MaterialTheme.colorScheme
-    Box(modifier.fillMaxSize().background(colors.surfaceContainerHigh), Alignment.Center) {
+    Box(modifier.fillMaxSize().background(SurfaceHigh), Alignment.Center) {
         val (playlist, covers) = cover ?: return@Box
         when {
             covers.size >= 4 -> Column {
