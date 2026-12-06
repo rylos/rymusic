@@ -64,7 +64,8 @@ object MirrorServer {
     )
 
     data class Nav(val screen: String, val itemId: String? = null)
-    data class PairingRequest(val name: String)
+    /** [name] is null when the device did not introduce itself. */
+    data class PairingRequest(val name: String?)
 
     private val _state = MutableStateFlow(Snapshot("home"))
     val state: StateFlow<Snapshot> = _state
@@ -260,7 +261,7 @@ object MirrorServer {
                     path == "/health" -> reply(200, "ok", "text/plain")
 
                     path == "/pair/request" && method == "POST" -> {
-                        val name = query["name"]?.takeIf { it.isNotBlank() } ?: "Unknown device"
+                        val name = query["name"]?.takeIf { it.isNotBlank() }
                         val issued = promptAndPair(name)
                         if (issued == null) reply(403, """{"error":"denied"}""")
                         else reply(200, """{"token":"$issued","device":"${deviceName()}"}""")
@@ -298,13 +299,14 @@ object MirrorServer {
      * Blocks the calling HTTP thread while the TV shows the prompt. Times out to
      * a denial, so a remote that is ignored never ends up paired by accident.
      */
-    private fun promptAndPair(name: String): String? = synchronized(pairRequestLock) {
+    private fun promptAndPair(name: String?): String? = synchronized(pairRequestLock) {
+        val logName = name ?: "Unknown device"
         val deferred = CompletableDeferred<Boolean>()
         synchronized(pairingLock) {
             pendingPair = deferred
             _pairing.value = PairingRequest(name)
         }
-        AuraLog.i(AuraTag.MIRROR, "pairing request from $name")
+        AuraLog.i(AuraTag.MIRROR, "pairing request from $logName")
 
         val allowed = runBlocking { withTimeoutOrNull(PAIR_TIMEOUT_MS) { deferred.await() } } ?: false
         synchronized(pairingLock) {
@@ -312,7 +314,7 @@ object MirrorServer {
             _pairing.value = null
         }
         if (!allowed) {
-            AuraLog.i(AuraTag.MIRROR, "pairing denied for $name")
+            AuraLog.i(AuraTag.MIRROR, "pairing denied for $logName")
             return@synchronized null
         }
 
@@ -322,7 +324,7 @@ object MirrorServer {
             appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 ?.edit()?.putString("token", issued)?.apply()
         }
-        AuraLog.i(AuraTag.MIRROR, "paired $name")
+        AuraLog.i(AuraTag.MIRROR, "paired $logName")
         issued
     }
 

@@ -30,6 +30,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.Button
 import androidx.tv.material3.Text
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.Fixtures
 import com.hans.aura.ui.login.LoginScreen
 import com.hans.aura.ui.nowplaying.QueuePeekOverlay
@@ -87,7 +88,7 @@ class PanelFocusTrapTest {
                         Panel.Bio -> BioDialog("Biography", null, "Biography text", { open.value = false })
                         Panel.Confirm -> ConfirmDialog("Confirm", "Continue?", "Proceed", {}, { open.value = false })
                         Panel.Context -> ContextMenuOverlay(
-                            ContextMenuSpec("Actions", actions = listOf(ContextAction("Action", onSelect = {}))), { open.value = false })
+                            ContextMenuSpec("Actions", actions = listOf(ContextAction("Action", R.string.menu_play_next, onSelect = {}))), { open.value = false })
                         Panel.Login -> LoginScreen(app, {}, debugDemoCode = "123456")
                         Panel.Queue -> {
                             BackHandler { open.value = false }
@@ -102,7 +103,7 @@ class PanelFocusTrapTest {
         when (panel) {
             Panel.Bio -> compose.onNode(isFocused() and hasAnyDescendant(hasText("Biography text"))).assertExists()
             Panel.Confirm, Panel.Login -> compose.onNodeWithText("Cancel").assertIsFocused()
-            Panel.Context -> compose.onNodeWithText("Action").assertIsFocused()
+            Panel.Context -> compose.onNodeWithText("Play next").assertIsFocused()
             Panel.Queue -> compose.onNodeWithText("Queued track").assertIsFocused()
         }
         compose.onNode(isFocused()).performKeyInput { pressKey(direction) }

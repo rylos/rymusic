@@ -117,7 +117,8 @@ ui/home|library|genres|collection|search|nowplaying|queue|playlist|login|setting
                     screens; each heavy screen has a paired *ViewModel.kt
 ui/common/          Components, PillsAndBadges, FocusSupport, ContextMenu(s), ConfirmDialog,
                     FitText, BioDialog, ErrorPane, NavRequests, SharedArtwork,
-                    ConnectedActions, AuraLoadingIndicator, MotionArtwork/MotionWindow
+                    ConnectedActions, AuraLoadingIndicator, MotionArtwork/MotionWindow,
+                    UiText (text a ViewModel hands to the UI)
 ui/theme/           Theme (static scheme), Dynamic (artwork seed), DynamicScheme (HCT),
                     Tokens (incl. AuraMotion)
 ui/AppIntents.kt    parses SEARCH and VIEW intents (aura://item, search results)
@@ -364,9 +365,18 @@ Activity recreation but are cleared on profile switch, sign-out, or final Activi
 destruction. Explicit keys such as `"library:$kind:$userId"` and `"collection:$id:$userId"`
 keep different tabs and items from reusing each other's state within that session.
 
-Failures reach the user as `UiError` state rendered by `ui/common/ErrorPane.kt` (message +
+Failures reach the user as `UiText` state rendered by `ui/common/ErrorPane.kt` (message +
 Retry) on Home, Library, Collection, Artist, Genres and Search. The logging stays: a screen
 that fails shows a retry affordance instead of an empty grid.
+
+## Strings and languages
+
+User-visible text lives in `res/values/strings.xml` (English) and `res/values-it/` (Italian),
+and the app follows the system language. ViewModels, enums and data classes hold a resource id
+or a `UiText`, never resolved text; composables resolve it. Identifiers stay in Kotlin and in
+English: library kinds (`"Albums"`), cache and state keys, log text, the mirror protocol.
+To add a language, translate `strings.xml` including `language_tag`, which drives dates and
+decimals inside sentences.
 
 ## Design tokens
 
@@ -487,6 +497,8 @@ picking any other sort or filter clears the letter first.
 - `gradle/libs.versions.toml` — every dependency coordinate; no versions in the module file.
 - `app/lint-baseline.xml` + `abortOnError = true` — existing findings are frozen, a **new**
   lint error fails the build. Shrink the baseline over time rather than fixing 200 findings.
+  A string missing from a translation is one of those errors; `TranslationsTest` also compares
+  keys and format arguments.
 - `scripts/check.sh` — the one command that must be green before anything lands:
   `:app:compileDebugKotlin --rerun-tasks` (without `--rerun-tasks` Gradle can report
   UP-TO-DATE and not compile the edit at all), then `:app:lintDebug`, then

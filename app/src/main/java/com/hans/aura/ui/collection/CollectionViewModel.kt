@@ -5,13 +5,17 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.PlaylistEditException
 import com.hans.aura.data.PlaylistEditOutcome
+import com.hans.aura.data.PlaylistEditRefused
 import com.hans.aura.data.SourceQueries
 import com.hans.aura.model.Album
 import com.hans.aura.model.CollectionItem
 import com.hans.aura.model.Playlist
 import com.hans.aura.model.Track
+import com.hans.aura.ui.common.UiText
+import com.hans.aura.ui.common.toUiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,14 +32,14 @@ import retrofit2.HttpException
 private const val TAG = "AURA_COL"
 
 /** Shown when a removal's response was lost and the list must be re-read. */
-private const val UNKNOWN_EDIT_MESSAGE = "Removal may not have completed — refreshing playlist"
+private val UNKNOWN_EDIT_MESSAGE = UiText.Res(R.string.collection_remove_unknown)
 
 @Immutable
 data class CollectionUiState(
     val tracks: List<Track>? = null,
     val fullItem: CollectionItem? = null,
     val overview: String? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val atmosAlbumIds: Set<String> = emptySet(),
     /** A playlist edit is in flight: removal stays disabled until its refresh lands. */
     val editInFlight: Boolean = false,
@@ -44,7 +48,7 @@ data class CollectionUiState(
      * reloads, unlike [error]; the transient "may not have completed" note
      * clears as soon as a reload confirms the new order.
      */
-    val editError: String? = null
+    val editError: UiText? = null
 ) {
     fun shown(fallback: CollectionItem): CollectionItem = fullItem ?: fallback
 }
@@ -92,7 +96,7 @@ class CollectionViewModel(
         // against it: an edit still in flight belongs to a list the user can
         // no longer see, so refuse instead of racing that edit's refresh.
         if (mutations.playlistEditPending(itemId)) {
-            _state.update { it.copy(editError = "Playlist is still updating") }
+            _state.update { it.copy(editError = UiText.Res(R.string.collection_edit_pending)) }
             return
         }
         val token = mutations.beginPlaylistEdit(itemId)
@@ -125,7 +129,7 @@ class CollectionViewModel(
                         state.copy(
                             editError = when (classified) {
                                 PlaylistEditOutcome.UNKNOWN -> UNKNOWN_EDIT_MESSAGE
-                                else -> "Couldn't remove from playlist: ${t.message}"
+                                else -> removalFailure(t)
                             }
                         )
                     }
@@ -139,6 +143,16 @@ class CollectionViewModel(
             }
         }
     }
+
+    /** Aura's own refusals get a full sentence; anything else quotes the failure. */
+    private fun removalFailure(error: Throwable): UiText =
+        when ((error.cause as? PlaylistEditRefused)?.reason) {
+            PlaylistEditRefused.Reason.ENTRY_GONE ->
+                UiText.Res(R.string.collection_remove_failed_entry_gone)
+            PlaylistEditRefused.Reason.HIDDEN_TRACKS ->
+                UiText.Res(R.string.collection_remove_failed_hidden_tracks)
+            null -> UiText.Res(R.string.collection_remove_failed, listOf(error.message))
+        }
 
     /**
      * The data layer decides whether the write was attempted
@@ -225,7 +239,7 @@ class CollectionViewModel(
                 .onFailure { e ->
                     Log.w(TAG, "tracks item=$itemId failed: ${e.message}")
                     if (_state.value.tracks == null) {
-                        _state.update { it.copy(error = e.message ?: "Couldn't load from server") }
+                        _state.update { it.copy(error = e.toUiText()) }
                     }
                 }
         }

@@ -23,6 +23,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import com.hans.aura.R
 import com.hans.aura.ui.theme.AuraColors
 import com.hans.aura.ui.theme.AuraShapes
 import com.hans.aura.ui.theme.AuraSizes
@@ -49,7 +51,7 @@ fun ConfirmDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    cancelLabel: String = "Cancel"
+    cancelLabel: String = stringResource(R.string.action_cancel)
 ) {
     // BACK dismisses the dialog instead of popping the screen underneath.
     androidx.activity.compose.BackHandler { onDismiss() }

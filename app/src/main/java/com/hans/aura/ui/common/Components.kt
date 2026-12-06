@@ -2,6 +2,7 @@
 
 package com.hans.aura.ui.common
 
+import android.content.res.Resources
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -42,6 +43,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -250,10 +252,11 @@ fun ArtworkCard(
     }
 }
 
+@Composable
 private fun subtitleOf(item: MediaItem): String = when (item) {
-    is Album -> item.albumArtist ?: item.artistNames.ifBlank { "Album" }
-    is Artist -> "Artist"
-    is Playlist -> "Playlist"
+    is Album -> item.albumArtist ?: item.artistNames.ifBlank { stringResource(R.string.kind_album) }
+    is Artist -> stringResource(R.string.kind_artist)
+    is Playlist -> stringResource(R.string.kind_playlist)
     is Track -> item.artistNames.ifBlank { "" }
     is Genre -> ""
 }
@@ -433,7 +436,7 @@ private fun TrackRowOverflowButton(onClick: () -> Unit) {
             )
             // House rule: the focus flag BEFORE the click target.
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClickLabel = "More actions") {
+            .clickable(onClickLabel = stringResource(R.string.action_more_actions)) {
                 ContextMenuHost.lastInvoker = self
                 onClick()
             }
@@ -462,7 +465,7 @@ private fun TrackRowRemoveButton(onClick: () -> Unit) {
                 shape = AuraShapes.badge
             )
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClickLabel = "Remove") { onClick() }
+            .clickable(onClickLabel = stringResource(R.string.action_remove)) { onClick() }
             .padding(AuraSpacing.xs)
     ) {
         androidx.compose.material3.Icon(
@@ -582,14 +585,14 @@ fun formatDuration(ms: Long): String {
  * Human-readable "how stale is this" label for a wall-clock millisecond stamp.
  * Used by Settings for the last library refresh; 0 means "never".
  */
-fun relativeTime(ms: Long): String {
-    if (ms <= 0L) return "never"
+fun relativeTime(resources: Resources, ms: Long): String {
+    if (ms <= 0L) return resources.getString(R.string.time_never)
     val elapsed = System.currentTimeMillis() - ms
     return when {
-        elapsed < 60_000L -> "just now"
-        elapsed < 3_600_000L -> "${elapsed / 60_000L} min ago"
-        elapsed < 86_400_000L -> "${elapsed / 3_600_000L} h ago"
-        else -> java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.US)
+        elapsed < 60_000L -> resources.getString(R.string.time_just_now)
+        elapsed < 3_600_000L -> resources.getString(R.string.time_minutes_ago, elapsed / 60_000L)
+        elapsed < 86_400_000L -> resources.getString(R.string.time_hours_ago, elapsed / 3_600_000L)
+        else -> java.text.SimpleDateFormat(resources.getString(R.string.time_date_pattern), resources.textLocale())
             .format(java.util.Date(ms))
     }
 }

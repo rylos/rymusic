@@ -2,6 +2,7 @@
 
 package com.hans.aura.ui.collection
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -60,12 +62,14 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.model.Artist
 import com.hans.aura.model.CollectionItem
 import com.hans.aura.data.Mixes
 import com.hans.aura.data.artistArtwork
 import com.hans.aura.ui.common.ArtworkCard
 import com.hans.aura.ui.common.artworkRequest
+import com.hans.aura.ui.common.resolve
 import com.hans.aura.ui.common.sharedArtistPortrait
 import com.hans.aura.ui.common.url
 import com.hans.aura.ui.common.BioPreview
@@ -85,10 +89,10 @@ import com.hans.aura.ui.theme.TextPrimary
 import com.hans.aura.util.PerfTrace
 import kotlinx.coroutines.launch
 
-private enum class ArtistTab(val label: String) {
-    DISCOGRAPHY("Discography"),
-    POPULAR("Popular"),
-    SIMILAR("Similar Artists")
+private enum class ArtistTab(@param:StringRes val label: Int) {
+    DISCOGRAPHY(R.string.artist_tab_discography),
+    POPULAR(R.string.artist_tab_popular),
+    SIMILAR(R.string.artist_tab_similar)
 }
 
 private val artistGridCardSize = 176.dp
@@ -259,7 +263,7 @@ private fun ArtistContent(
                         modifier = Modifier.focusProperties { right = contentFocus },
                         onClick = onBack
                     ) {
-                        androidx.tv.material3.Text("Back")
+                        androidx.tv.material3.Text(stringResource(R.string.action_back))
                     }
                 }
             }
@@ -276,7 +280,7 @@ private fun ArtistContent(
                 ) {
                     availableTabs.forEach { tab ->
                         ArtistTabPill(
-                            label = tab.label,
+                            label = stringResource(tab.label),
                             selected = tab == activeTab,
                             onClick = { selectedTab = tab }
                         )
@@ -286,8 +290,8 @@ private fun ArtistContent(
 
                 if (state.error != null && !state.hasContent) {
                     ErrorPane(
-                        message = "Couldn't load from server",
-                        detail = state.error,
+                        message = stringResource(R.string.error_load),
+                        detail = state.error?.resolve(),
                         onRetry = { viewModel.retry() }
                     )
                 } else {
@@ -375,7 +379,7 @@ private fun ArtistContent(
         if (showBioDialog && shownBio != null) {
             com.hans.aura.ui.common.BioDialog(
                 title = shownArtist.name,
-                subtitle = "Artist",
+                subtitle = stringResource(R.string.kind_artist),
                 text = shownBio,
                 onDismiss = {
                     showBioDialog = false
@@ -496,7 +500,7 @@ private fun ArtistRadioButton(
             .padding(horizontal = 18.dp, vertical = 10.dp)
     ) {
         androidx.tv.material3.Text(
-            "Radio",
+            stringResource(R.string.action_radio),
             color = if (focused) Canvas else colors.onPrimary,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold

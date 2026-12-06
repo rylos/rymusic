@@ -45,6 +45,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.graphics.shapes.Morph
 import androidx.media3.common.Player
@@ -196,18 +197,18 @@ private fun TransportBarContent(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TransportIconButton(R.drawable.ic_skip_previous, "Previous") {
+            TransportIconButton(R.drawable.ic_skip_previous, stringResource(R.string.np_previous)) {
                 player.previous()
             }
             Spacer(Modifier.width(AuraSpacing.md))
-            TransportIconButton(R.drawable.ic_replay_10, "Back 10 seconds") {
+            TransportIconButton(R.drawable.ic_replay_10, stringResource(R.string.np_back_10)) {
                 player.seekTo((player.currentPositionMs() - 10_000).coerceAtLeast(0))
             }
             Spacer(Modifier.width(AuraSpacing.md))
             // Big emphasized play/pause.
             TransportIconButton(
                 icon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow,
-                label = if (isPlaying) "Pause" else "Play",
+                label = stringResource(if (isPlaying) R.string.np_pause else R.string.action_play),
                 iconSize = AuraSizes.transportIconLarge,
                 filled = true,
                 squircle = isPlaying,
@@ -218,12 +219,12 @@ private fun TransportBarContent(
                 player.playPause()
             }
             Spacer(Modifier.width(AuraSpacing.md))
-            TransportIconButton(R.drawable.ic_forward_10, "Forward 10 seconds") {
+            TransportIconButton(R.drawable.ic_forward_10, stringResource(R.string.np_forward_10)) {
                 val dur = player.durationMs.value.coerceAtLeast(1)
                 player.seekTo((player.currentPositionMs() + 10_000).coerceIn(0, dur))
             }
             Spacer(Modifier.width(AuraSpacing.md))
-            TransportIconButton(R.drawable.ic_skip_next, "Next") {
+            TransportIconButton(R.drawable.ic_skip_next, stringResource(R.string.np_next)) {
                 player.next()
             }
         }
@@ -235,7 +236,7 @@ private fun TransportBarContent(
         ) {
             TransportIconButton(
                 icon = R.drawable.ic_shuffle,
-                label = "Shuffle",
+                label = stringResource(R.string.np_shuffle),
                 active = shuffleEnabled,
                 modifier = peekOnDown(shuffleFocus)
             ) {
@@ -245,9 +246,9 @@ private fun TransportBarContent(
             TransportIconButton(
                 icon = if (repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
                 label = when (repeatMode) {
-                    Player.REPEAT_MODE_ONE -> "Repeat one"
-                    Player.REPEAT_MODE_ALL -> "Repeat all"
-                    else -> "Repeat off"
+                    Player.REPEAT_MODE_ONE -> stringResource(R.string.repeat_one)
+                    Player.REPEAT_MODE_ALL -> stringResource(R.string.repeat_all)
+                    else -> stringResource(R.string.repeat_off)
                 },
                 active = repeatMode != Player.REPEAT_MODE_OFF,
                 modifier = peekOnDown(repeatFocus)
@@ -268,13 +269,13 @@ private fun TransportBarContent(
                 // buttons, sat in the transport row next to the heart. No
                 // `active` state — pressing it starts a new mix, it is not a
                 // toggle.
-                NpControlButton(label = "Radio", onClick = radio)
+                NpControlButton(label = stringResource(R.string.action_radio), onClick = radio)
             }
             onToggleDimMode?.let { toggleDim ->
                 Spacer(Modifier.width(AuraSpacing.lg))
                 TransportIconButton(
                     icon = R.drawable.ic_bedtime,
-                    label = "Dim mode",
+                    label = stringResource(R.string.np_dim_mode),
                     active = dimMode
                 ) {
                     toggleDim()
@@ -405,7 +406,7 @@ private fun TransportHeartButton(favorite: Boolean, onClick: () -> Unit) {
         animationSpec = AuraMotion.scheme.fastSpatialSpec(),
         label = "heartGrow"
     )
-    val label = if (favorite) "Remove from favorites" else "Add to favorites"
+    val label = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add)
     Box(
         Modifier
             .size(AuraSizes.transportButtonPlate)

@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_tag">it-IT</string>
+
+    <!-- Shared actions -->
+    <string name="action_back">Indietro</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_play">Riproduci</string>
+    <string name="action_radio">Radio</string>
+    <string name="action_remove">Rimuovi</string>
+    <string name="action_retry">Riprova</string>
+    <string name="action_shuffle">Casuale</string>
+    <string name="action_more_actions">Altre azioni</string>
+    <string name="favorite_add">Aggiungi ai preferiti</string>
+    <string name="favorite_remove">Rimuovi dai preferiti</string>
+    <string name="atmos_only">Solo Atmos</string>
+    <string name="bio_more">Altro</string>
+    <string name="error_load">Impossibile caricare dal server</string>
+
+    <!-- Item kinds -->
+    <string name="kind_album">Album</string>
+    <string name="kind_artist">Artista</string>
+    <string name="kind_playlist">Playlist</string>
+    <string name="kind_track">Brano</string>
+    <string name="unknown_artist">Artista sconosciuto</string>
+    <string name="kinds_albums">Album</string>
+    <string name="kinds_artists">Artisti</string>
+    <string name="kinds_playlists">Playlist</string>
+    <string name="kinds_tracks">Brani</string>
+
+    <!-- Relative times -->
+    <string name="time_never">mai</string>
+    <string name="time_just_now">proprio ora</string>
+    <string name="time_minutes_ago">%1$d min fa</string>
+    <string name="time_hours_ago">%1$d h fa</string>
+    <string name="time_date_pattern">d MMM, HH:mm</string>
+
+    <!-- Long-press menu -->
+    <string name="menu_add_to_playlist">Aggiungi a playlist</string>
+    <string name="menu_add_to_queue">Aggiungi alla coda</string>
+    <string name="menu_move_down">Sposta giù</string>
+    <string name="menu_move_to_top">Sposta in cima</string>
+    <string name="menu_move_up">Sposta su</string>
+    <string name="menu_play_next">Riproduci dopo</string>
+    <string name="menu_remove_from_playlist">Rimuovi dalla playlist</string>
+    <string name="menu_remove_from_queue">Rimuovi dalla coda</string>
+    <string name="menu_start_radio">Avvia radio</string>
+    <string name="menu_view_album">Vai all\'album</string>
+    <string name="menu_view_artist">Vai all\'artista</string>
+
+    <!-- Side rail -->
+    <string name="rail_home">Home</string>
+    <string name="rail_library">Libreria</string>
+    <string name="rail_genres">Generi</string>
+    <string name="rail_liked">Preferiti</string>
+    <string name="rail_search">Cerca</string>
+    <string name="rail_settings">Impostazioni</string>
+    <string name="rail_now_playing">In riproduzione</string>
+    <string name="rail_state_playing">in corso</string>
+    <string name="rail_state_paused">in pausa</string>
+    <string name="playback_paused">In pausa</string>
+
+    <!-- Counts -->
+    <plurals name="album_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="many">%1$d album</item>
+        <item quantity="other">%1$d album</item>
+    </plurals>
+    <plurals name="artist_count">
+        <item quantity="one">%1$d artista</item>
+        <item quantity="many">%1$d artisti</item>
+        <item quantity="other">%1$d artisti</item>
+    </plurals>
+    <plurals name="playlist_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="many">%1$d playlist</item>
+        <item quantity="other">%1$d playlist</item>
+    </plurals>
+    <plurals name="song_count">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="many">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
+    <plurals name="track_count">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="many">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
+    <plurals name="song_count_partial">
+        <item quantity="one">%1$d di %2$d brano</item>
+        <item quantity="many">%1$d di %2$d brani</item>
+        <item quantity="other">%1$d di %2$d brani</item>
+    </plurals>
+
+    <string name="loading">Caricamento…</string>
+
+    <!-- Home -->
+    <string name="home_partial_error">Alcune sezioni non sono state caricate</string>
+    <string name="home_recently_played">Ascoltati di recente</string>
+    <string name="home_recent_artists">Artisti ascoltati di recente</string>
+    <string name="home_recently_added">Aggiunti di recente</string>
+    <string name="home_your_atmos">I tuoi Atmos</string>
+    <string name="home_hero_album">ALBUM</string>
+    <string name="home_hero_album_year">ALBUM · %1$s</string>
+    <string name="home_hero_artist">ARTISTA</string>
+    <string name="home_hero_playlist">PLAYLIST</string>
+    <string name="home_hero_track">BRANO</string>
+    <plurals name="home_hero_playlist_tracks">
+        <item quantity="one">%1$d brano</item>
+        <item quantity="many">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
+
+    <!-- Library -->
+    <string name="library_liked_title">Preferiti</string>
+    <string name="library_sort_title">Titolo</string>
+    <string name="library_sort_album">Album</string>
+    <string name="library_sort_album_artist">Artista album</string>
+    <string name="library_sort_date_added">Data aggiunta</string>
+    <string name="library_sort_length">Durata</string>
+    <string name="library_sort_most_played">Più ascoltati</string>
+    <string name="library_sort_random">Casuale</string>
+    <string name="library_all_letters">Tutti</string>
+    <string name="library_loading">Caricamento della libreria</string>
+    <string name="library_loading_more_tracks">Caricamento di altri brani</string>
+    <string name="library_loading_more_items">Caricamento di altri elementi</string>
+    <string name="library_empty">Qui non c\'è nulla</string>
+    <string name="library_empty_liked">Ancora nessun brano preferito</string>
+    <string name="library_empty_liked_atmos">Nessun preferito in Atmos</string>
+    <string name="library_empty_atmos_tracks">Nessun brano in Atmos</string>
+    <string name="library_empty_atmos_albums">Nessun album in Atmos</string>
+
+    <!-- Genres -->
+    <string name="genres_title">Generi</string>
+    <string name="genres_empty">Nessun genere</string>
+    <string name="genres_play_radio">Avvia radio del genere</string>
+    <string name="genres_radio_starting">Avvio…</string>
+
+    <!-- Album, playlist and artist pages -->
+    <string name="collection_disc">Disco %1$d</string>
+    <string name="collection_empty">Nessun brano</string>
+    <string name="collection_empty_atmos">Nessun brano in Atmos in questo album</string>
+    <string name="collection_edit_pending">La playlist è ancora in aggiornamento</string>
+    <string name="collection_remove_unknown">La rimozione potrebbe non essere riuscita: aggiorno la playlist</string>
+    <string name="collection_remove_failed">Impossibile rimuovere dalla playlist: %1$s</string>
+    <string name="collection_remove_failed_entry_gone">Impossibile rimuovere dalla playlist: il brano non c\'è più</string>
+    <string name="collection_remove_failed_hidden_tracks">Impossibile rimuovere dalla playlist: contiene brani che non puoi vedere, quindi non si può togliere una sola copia in sicurezza</string>
+    <string name="artist_tab_discography">Discografia</string>
+    <string name="artist_tab_popular">Popolari</string>
+    <string name="artist_tab_similar">Artisti simili</string>
+
+    <!-- Now Playing -->
+    <string name="np_nothing_playing">Nessun brano in riproduzione</string>
+    <string name="np_queue">Coda</string>
+    <string name="np_find_lyrics">Cerca testo</string>
+    <string name="np_show_lyrics">Testi</string>
+    <string name="np_show_track">Brano</string>
+    <string name="np_previous">Precedente</string>
+    <string name="np_next">Successivo</string>
+    <string name="np_back_10">Indietro di 10 secondi</string>
+    <string name="np_forward_10">Avanti di 10 secondi</string>
+    <string name="np_pause">Pausa</string>
+    <string name="np_shuffle">Riproduzione casuale</string>
+    <string name="np_dim_mode">Schermo attenuato</string>
+    <string name="np_position">Posizione di riproduzione</string>
+    <string name="repeat_off">Ripeti: no</string>
+    <string name="repeat_all">Ripeti tutti</string>
+    <string name="repeat_one">Ripeti uno</string>
+    <string name="peek_title">Prossimi brani</string>
+    <plurals name="peek_queued">
+        <item quantity="one">%1$d in coda</item>
+        <item quantity="many">%1$d in coda</item>
+        <item quantity="other">%1$d in coda</item>
+    </plurals>
+    <plurals name="peek_queued_more">
+        <item quantity="one">%1$d in coda · GIÙ per altri</item>
+        <item quantity="many">%1$d in coda · GIÙ per altri</item>
+        <item quantity="other">%1$d in coda · GIÙ per altri</item>
+    </plurals>
+    <string name="peek_jump_to">Passa a %1$s</string>
+
+    <!-- Lyrics -->
+    <string name="lyrics_loading">Caricamento del testo</string>
+    <string name="lyrics_offset_reset">sincronia ripristinata</string>
+    <string name="lyrics_offset">sincronia %1$s s</string>
+    <string name="lyrics_written_by">Scritto da: %1$s</string>
+    <string name="lyrics_transcribed_by">Testo trascritto da: %1$s</string>
+    <string name="lyrics_nothing_playing_hint">Avvia un brano per vederne il testo.</string>
+    <string name="lyrics_instrumental">Strumentale</string>
+    <string name="lyrics_instrumental_hint">Questo brano non ha parti cantate.</string>
+    <string name="lyrics_none">Nessun testo sincronizzato per questo brano</string>
+    <string name="lyrics_none_enable_web">Attiva “Cerca i testi online” nelle Impostazioni per cercare i testi su LRCLIB.</string>
+    <string name="lyrics_none_web">Nemmeno LRCLIB ha il testo di questo brano.</string>
+    <string name="lyrics_searching_web">Ricerca online…</string>
+
+    <!-- Find lyrics dialog -->
+    <string name="find_lyrics_preview_title">Anteprima del testo</string>
+    <string name="find_lyrics_searching">Ricerca tra i fornitori di testi del server…</string>
+    <string name="find_lyrics_searching_web">Ricerca tra i fornitori di testi del server e su LRCLIB…</string>
+    <string name="find_lyrics_forbidden">Il tuo account non ha il permesso di gestire i testi.</string>
+    <string name="find_lyrics_unavailable">La ricerca dei testi non è disponibile per questo brano su questo server.</string>
+    <string name="find_lyrics_failed">Ricerca dei testi non riuscita. Chiudi e riprova.</string>
+    <string name="find_lyrics_none">Nessun risultato dai fornitori di testi del server né da LRCLIB.</string>
+    <string name="find_lyrics_none_ask_web">Nessun risultato dai fornitori di testi del server. Vuoi cercare su LRCLIB? Il titolo e l\'artista del brano verranno inviati a lrclib.net.</string>
+    <string name="find_lyrics_search_web">Cerca su LRCLIB</string>
+    <string name="find_lyrics_synced">Sincronizzato</string>
+    <string name="find_lyrics_plain">Testo semplice</string>
+    <string name="find_lyrics_save">Salva sul server</string>
+    <string name="find_lyrics_save_note">Salvando, modifichi il testo di questo brano sul server.</string>
+    <string name="find_lyrics_saving">Salvataggio del testo…</string>
+    <string name="find_lyrics_save_gone">Questo risultato non è più disponibile. Ripeti la ricerca.</string>
+    <string name="find_lyrics_save_failed">Impossibile salvare il testo. Riprova.</string>
+
+    <!-- Queue: the title and seven actions share one 960dp row, keep every label short -->
+    <string name="queue_title">Coda · %1$d</string>
+    <string name="queue_shuffle_on">Casuale: sì</string>
+    <string name="queue_shuffle_off">Casuale: no</string>
+    <string name="queue_smart">Smart</string>
+    <string name="queue_normal_order">Normale</string>
+    <string name="queue_clear">Svuota (%1$d)</string>
+    <string name="queue_save">Salva coda</string>
+    <string name="queue_empty">La coda è vuota</string>
+    <string name="queue_end">Fine della coda</string>
+    <string name="queue_sleep_off">Timer: no</string>
+    <string name="queue_sleep_minutes">Timer %1$d min</string>
+    <string name="queue_sleep_left">Timer %1$s</string>
+
+    <!-- Playlist picker -->
+    <plurals name="picker_save_tracks">
+        <item quantity="one">Salva %1$d brano come playlist</item>
+        <item quantity="many">Salva %1$d brani come playlist</item>
+        <item quantity="other">Salva %1$d brani come playlist</item>
+    </plurals>
+    <string name="picker_new_playlist">Nuova playlist…</string>
+    <string name="picker_name_hint">Nome della playlist</string>
+    <string name="picker_create">Crea</string>
+    <string name="picker_creating">Creazione…</string>
+    <string name="picker_loading">Caricamento delle playlist…</string>
+    <string name="picker_empty">Ancora nessuna playlist: creane una qui sopra</string>
+    <string name="picker_create_failed">Impossibile creare la playlist: %1$s</string>
+    <string name="picker_create_rejected">Impossibile creare la playlist: rifiutata dal server</string>
+    <string name="picker_add_failed">Impossibile aggiungere: %1$s</string>
+
+    <!-- Search -->
+    <string name="search_title">Cerca</string>
+    <string name="search_hint">Artisti, album, brani, playlist</string>
+    <string name="search_voice">Voce</string>
+    <string name="search_voice_prompt">Parla per cercare</string>
+    <string name="search_voice_unavailable">Ricerca vocale non disponibile su questo dispositivo</string>
+    <string name="search_recent">Ricerche recenti</string>
+    <string name="search_recent_hint">Tieni premuto OK per rimuovere una ricerca recente</string>
+    <string name="search_no_results">Nessun risultato per “%1$s”</string>
+    <string name="search_albums_playlists">Album e playlist</string>
+    <string name="search_remote_tip">Suggerimento: cerca più in fretta dal telefono con Aura Remote</string>
+    <string name="search_remote_tip_dismiss">Ho capito</string>
+
+    <!-- Search: catalog import -->
+    <string name="catalog_title">Dal catalogo</string>
+    <string name="catalog_subtitle">Album non ancora in libreria: premi OK per importarne uno.</string>
+    <string name="catalog_import">Importa</string>
+    <string name="catalog_queued">In coda</string>
+    <string name="catalog_resolving">Ricerca dei file…</string>
+    <string name="catalog_downloading">Download…</string>
+    <string name="catalog_decrypting">Decifratura…</string>
+    <string name="catalog_packaging">Preparazione dei file…</string>
+    <string name="catalog_tagging">Scrittura dei tag…</string>
+    <string name="catalog_ingesting">Aggiunta alla libreria…</string>
+    <string name="catalog_ready">Pronto: aggiorno la libreria</string>
+    <string name="catalog_still_working">Ancora in corso: controlla in Album</string>
+    <string name="catalog_start_failed">Impossibile avviare l\'importazione</string>
+    <string name="catalog_failed">Importazione non riuscita</string>
+    <string name="catalog_cancelled">Importazione annullata</string>
+
+    <!-- Sign-in -->
+    <string name="login_tagline">La tua libreria Jellyfin, dritta al tuo impianto</string>
+    <string name="login_username">Nome utente</string>
+    <string name="login_password">Password</string>
+    <string name="login_sign_in">Accedi</string>
+    <string name="login_signing_in">Accesso in corso…</string>
+    <string name="login_with_code">Accedi con un codice</string>
+    <string name="login_error_credentials">Nome utente o password errati.</string>
+    <string name="login_error_no_server">Inserisci prima l\'indirizzo del server.</string>
+    <string name="login_error_unreachable">Impossibile raggiungere il server. Controlla l\'URL: %1$s</string>
+    <string name="quick_connect_title">Quick Connect</string>
+    <string name="quick_connect_instructions">Sul telefono o sul computer apri Jellyfin, poi Impostazioni → Connessione Rapida, e inserisci questo codice:</string>
+    <string name="quick_connect_waiting">In attesa di approvazione…</string>
+    <string name="quick_connect_error_disabled">Quick Connect è disattivato su questo server (Pannello di controllo > Generale > Quick Connect).</string>
+    <string name="quick_connect_error_start">Impossibile avviare Quick Connect: %1$s</string>
+    <string name="quick_connect_error_no_code">Il server non ha restituito un codice Quick Connect.</string>
+    <string name="quick_connect_error_finish">Impossibile completare Quick Connect: %1$s</string>
+    <string name="quick_connect_error_timeout">Tempo scaduto per Quick Connect. Riprova.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_signed_in_as">Accesso eseguito come %1$s</string>
+    <string name="settings_sign_in_again">Accedi di nuovo</string>
+    <string name="settings_change_server">Cambia server</string>
+    <string name="settings_server_note">“Accedi di nuovo” mantiene questo server e il suo URL. “Cambia server” cancella l\'indirizzo, così puoi inserirne un altro.</string>
+    <string name="settings_sign_in_again_title">Accedere di nuovo?</string>
+    <string name="settings_sign_in_again_message">La riproduzione si ferma e la copia locale della libreria viene cancellata. Tornerai alla schermata di accesso con %1$s già compilato: dovrai reinserire solo nome utente e password.</string>
+    <string name="settings_change_server_title">Cambiare server?</string>
+    <string name="settings_change_server_message">La riproduzione si ferma, la copia locale della libreria viene cancellata e l\'indirizzo di questo server viene dimenticato. Tornerai alla schermata di accesso e dovrai digitare l\'URL del nuovo server.</string>
+    <string name="settings_library">Libreria</string>
+    <string name="settings_library_note">La Home e gli elenchi della libreria si aggiornano da soli ogni 24 ore.</string>
+    <string name="settings_last_refresh">Ultimo aggiornamento manuale: %1$s</string>
+    <string name="settings_data_loaded">Dati caricati: %1$s</string>
+    <string name="settings_refresh_now">Aggiorna ora la libreria</string>
+    <string name="settings_libraries">Librerie mostrate in Aura</string>
+    <string name="settings_libraries_note">Se disattivi una libreria, Aura smette di consultarla: la sua musica sparisce dalla Home, dalle schede della libreria e dalla ricerca.</string>
+    <string name="settings_libraries_loading">Caricamento delle librerie…</string>
+    <string name="settings_libraries_failed">Impossibile caricare le librerie: %1$s</string>
+    <string name="settings_libraries_empty">Il server non ha restituito alcuna libreria.</string>
+    <string name="settings_libraries_stale">Ecco l\'ultimo elenco noto: %1$s</string>
+    <string name="settings_libraries_error_unknown">errore sconosciuto</string>
+    <plurals name="settings_libraries_shown">
+        <item quantity="one">%1$d di %2$d mostrata</item>
+        <item quantity="many">%1$d di %2$d mostrate</item>
+        <item quantity="other">%1$d di %2$d mostrate</item>
+    </plurals>
+    <string name="settings_start_screen">Schermata iniziale</string>
+    <string name="settings_start_screen_help">La schermata su cui si apre Aura. Vale dal prossimo avvio dell\'app.</string>
+    <string name="settings_playback">Riproduzione</string>
+    <string name="settings_atmos_only_title">Mostra solo contenuti Atmos</string>
+    <string name="settings_atmos_only_note">Nasconde dalle schermate musicali tutto ciò che non è Dolby Atmos, compresa la copia standard di un album che hai anche in Atmos. Utile quando una libreria contiene entrambe le versioni.</string>
+    <string name="settings_autoplay_title">Continua la musica</string>
+    <string name="settings_autoplay_note">Quando la coda arriva all\'ultimo brano, aggiunge un mix istantaneo basato su quel brano invece di fermarsi.</string>
+    <string name="settings_ambient_title">Modalità ambiente durante la riproduzione</string>
+    <string name="settings_ambient_note">Nasconde i controlli dopo 6 secondi di inattività durante la riproduzione.</string>
+    <string name="settings_sleep_title">Timer di spegnimento</string>
+    <string name="settings_sleep_note_off">Disattivato. Allo scadere mette in pausa la riproduzione; la coda resta dov\'è.</string>
+    <string name="settings_sleep_note_minutes">Mette in pausa la riproduzione dopo %1$d min; la coda resta dov\'è.</string>
+    <string name="settings_sleep_note_left">Mette in pausa la riproduzione tra %1$s; la coda resta dov\'è.</string>
+    <string name="settings_lyrics">Testi</string>
+    <string name="settings_web_lyrics_title">Cerca i testi online</string>
+    <string name="settings_web_lyrics_note">Quando il server non ha il testo di un brano, lo cerca su LRCLIB. %1$s invia brano, artista, album e durata: nient\'altro.</string>
+    <string name="settings_profiles">Profili</string>
+    <string name="settings_add_account">Aggiungi account</string>
+    <string name="settings_session">Sessione</string>
+    <string name="settings_sign_out">Esci</string>
+
+    <!-- Remote pairing prompt -->
+    <string name="pairing_title">Consentire il controllo remoto?</string>
+    <string name="pairing_message">vuole controllare la riproduzione, la coda e la navigazione su questo dispositivo.</string>
+    <string name="pairing_unknown_device">Dispositivo sconosciuto</string>
+    <string name="pairing_allow">Consenti</string>
+    <string name="pairing_deny">Nega</string>
+
+    <!-- Android TV home screen and system search -->
+    <string name="channel_name">Aura — Novità e Atmos</string>
+    <string name="searchable_hint">Cerca musica in Aura</string>
+    <string name="searchable_description">Artisti, album e brani in Aura</string>
+</resources>

@@ -32,6 +32,14 @@ class PlaylistEditException(
 ) : Exception(cause.message, cause)
 
 /**
+ * A removal Aura itself refused before any write. [reason] is what the UI turns
+ * into a sentence; [message] stays in English for the logs.
+ */
+class PlaylistEditRefused(val reason: Reason, message: String) : IllegalStateException(message) {
+    enum class Reason { ENTRY_GONE, HIDDEN_TRACKS }
+}
+
+/**
  * Serializes Aura's own writes to one playlist.
  *
  * A duplicate removal is a read-modify-write: it fetches the playlist, then

@@ -51,10 +51,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.Favorites
 import com.hans.aura.model.Album
 import com.hans.aura.model.Artist
@@ -470,7 +472,7 @@ private fun NowPlayingContent(
                                     // comes from the row's weight(1f) column.
                                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                                         AutoFitMarqueeText(
-                                            text = currentItem?.name ?: "Nothing playing",
+                                            text = currentItem?.name ?: stringResource(R.string.np_nothing_playing),
                                             widthCap = maxWidth,
                                             sizes = AuraTypography.npTitleFit,
                                             color = colors.onSurface
@@ -478,12 +480,12 @@ private fun NowPlayingContent(
                                     }
                                     // Album / artist lines open their detail screens.
                                     albumItem?.let { ab ->
-                                        JumpText(tag = "album", text = ab.name.ifBlank { "Album" }) {
+                                        JumpText(tag = "album", text = ab.name.ifBlank { stringResource(R.string.kind_album) }) {
                                             onOpenAlbum(ab)
                                         }
                                     }
                                     artistItem?.let { ar ->
-                                        JumpText(tag = "artist", text = ar.name.ifBlank { "Artist" }) {
+                                        JumpText(tag = "artist", text = ar.name.ifBlank { stringResource(R.string.kind_artist) }) {
                                             onOpenArtist(ar)
                                         }
                                     }

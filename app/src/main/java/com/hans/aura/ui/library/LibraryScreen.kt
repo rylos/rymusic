@@ -30,6 +30,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.hans.aura.R
+import com.hans.aura.ui.common.resolve
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -185,7 +189,7 @@ internal fun LibraryScreen(
     Column(Modifier.fillMaxSize()) {
         if (likedOnly) {
             androidx.tv.material3.Text(
-                "Liked",
+                stringResource(R.string.library_liked_title),
                 modifier = Modifier.padding(start = 32.dp, top = 24.dp, bottom = 8.dp),
                 style = androidx.tv.material3.MaterialTheme.typography.headlineLarge,
                 color = TextPrimary
@@ -199,15 +203,15 @@ internal fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val categories = listOf(
-                    "Albums" to Screen.Albums,
-                    "Artists" to Screen.Artists,
-                    "Tracks" to Screen.Tracks,
-                    "Playlists" to Screen.Playlists
+                    Triple("Albums", R.string.kinds_albums, Screen.Albums),
+                    Triple("Artists", R.string.kinds_artists, Screen.Artists),
+                    Triple("Tracks", R.string.kinds_tracks, Screen.Tracks),
+                    Triple("Playlists", R.string.kinds_playlists, Screen.Playlists)
                 )
-                categories.forEach { (label, screen) ->
+                categories.forEach { (category, label, screen) ->
                     SortPill(
-                        label = label,
-                        selected = kind == label,
+                        label = stringResource(label),
+                        selected = kind == category,
                         onClick = { onSwitchCategory(screen) }
                     )
                 }
@@ -234,7 +238,7 @@ internal fun LibraryScreen(
             sortModesFor(kind).forEach { mode ->
                 val active = mode == state.sort
                 SortPill(
-                    label = mode.label,
+                    label = stringResource(mode.label),
                     trailingIcon = if (active && mode != SortMode.RANDOM) {
                         if (state.desc) com.hans.aura.R.drawable.ic_arrow_drop_down
                         else com.hans.aura.R.drawable.ic_arrow_drop_up
@@ -275,7 +279,7 @@ internal fun LibraryScreen(
                 // "All" clears the letter without leaving the tab, so backing out
                 // of a jump is one press instead of leaving the rail open.
                 LetterChip(
-                    label = "All",
+                    label = stringResource(R.string.library_all_letters),
                     selected = state.letter == null,
                     modifier = Modifier.focusRequester(railFocus),
                     onClick = {
@@ -309,22 +313,24 @@ internal fun LibraryScreen(
         val viewport: @Composable BoxScope.() -> Unit = {
             when {
                 state.error != null && items.isEmpty() -> ErrorPane(
-                    message = "Couldn't load from server",
-                    detail = state.error,
+                    message = stringResource(R.string.error_load),
+                    detail = state.error?.resolve(),
                     onRetry = { viewModel.retry() }
                 )
                 (!state.initialized || state.loading) && items.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    AuraLoadingIndicator("Loading library")
+                    AuraLoadingIndicator(stringResource(R.string.library_loading))
                 }
                 items.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                     androidx.tv.material3.Text(
-                        when {
-                            state.atmosEffective && state.likedOnly -> "No liked Atmos content here"
-                            state.atmosEffective && kind == "Tracks" -> "No Atmos tracks here"
-                            state.atmosEffective -> "No Atmos albums here"
-                            state.likedOnly -> "No liked songs yet"
-                            else -> "Nothing here"
-                        },
+                        stringResource(
+                            when {
+                                state.atmosEffective && state.likedOnly -> R.string.library_empty_liked_atmos
+                                state.atmosEffective && kind == "Tracks" -> R.string.library_empty_atmos_tracks
+                                state.atmosEffective -> R.string.library_empty_atmos_albums
+                                state.likedOnly -> R.string.library_empty_liked
+                                else -> R.string.library_empty
+                            }
+                        ),
                         color = TextSecondary, fontSize = 16.sp
                     )
                 }
@@ -362,10 +368,10 @@ internal fun LibraryScreen(
                         Spacer(Modifier.height(60.dp))
                         if (hasMoreItems && state.loading) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                AuraLoadingIndicator("Loading more tracks")
+                                AuraLoadingIndicator(stringResource(R.string.library_loading_more_tracks))
                             }
                         } else if (!hasMoreItems) androidx.tv.material3.Text(
-                            com.hans.aura.ui.common.countLabel(items.size, "track"),
+                            pluralStringResource(R.plurals.track_count, items.size, items.size),
                             color = TextSecondary, fontSize = 12.sp,
                             modifier = Modifier.padding(horizontal = 24.dp)
                         )
@@ -428,13 +434,17 @@ internal fun LibraryScreen(
                             Spacer(Modifier.height(24.dp))
                             if (hasMoreItems && state.loading) {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    AuraLoadingIndicator("Loading more library items")
+                                    AuraLoadingIndicator(stringResource(R.string.library_loading_more_items))
                                 }
                             } else if (!hasMoreItems) androidx.tv.material3.Text(
-                                com.hans.aura.ui.common.countLabel(
+                                pluralStringResource(
+                                    when (kind) {
+                                        "Artists" -> R.plurals.artist_count
+                                        "Playlists" -> R.plurals.playlist_count
+                                        else -> R.plurals.album_count
+                                    },
                                     items.size,
-                                    singular = kind.lowercase().removeSuffix("s"),
-                                    plural = kind.lowercase()
+                                    items.size
                                 ),
                                 color = TextSecondary, fontSize = 12.sp
                             )

@@ -1,11 +1,13 @@
 package com.hans.aura.player.controller
 
+import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.common.Player
 import com.hans.aura.data.JellyfinClient
 import com.hans.aura.data.Prefs
 import com.hans.aura.data.Session
 import com.hans.aura.data.toTracks
+import com.hans.aura.model.Track
 import com.hans.aura.util.AuraLog
 import com.hans.aura.util.AuraTag
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +27,7 @@ class AutoplayPolicy(
     private val sessionProvider: () -> Session?,
     private val registry: QueueRegistry,
     private val scope: CoroutineScope,
+    private val toMediaItem: (track: Track, serverUrl: String) -> MediaItem,
     private val postMain: (block: () -> Unit) -> Unit
 ) {
     /** Seed id of the last autoplay continuation, so one track end appends once. */

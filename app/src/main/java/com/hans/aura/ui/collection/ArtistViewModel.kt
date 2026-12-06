@@ -9,6 +9,8 @@ import com.hans.aura.data.SourceQueries
 import com.hans.aura.model.Album
 import com.hans.aura.model.Artist
 import com.hans.aura.model.Track
+import com.hans.aura.ui.common.UiText
+import com.hans.aura.ui.common.toUiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +34,7 @@ data class ArtistUiState(
     val contentLoading: Boolean = true,
     val atmosLoading: Boolean = true,
     val atmosView: Boolean = false,
-    val error: String? = null
+    val error: UiText? = null
 ) {
     fun shown(fallback: Artist): Artist = fetchedArtist ?: fallback
 
@@ -127,7 +129,7 @@ class ArtistViewModel(
             }.onFailure { e ->
                 Log.w(TAG, "artist=$artistId load failed: ${e.message}")
                 if (!_state.value.hasContent) {
-                    _state.update { it.copy(error = e.message ?: "Couldn't load from server") }
+                    _state.update { it.copy(error = e.toUiText()) }
                 }
             }
         }.also { job ->

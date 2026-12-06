@@ -12,6 +12,7 @@ import com.hans.aura.data.LibraryFilter
 import com.hans.aura.data.MusicSource
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.toDomainItem
+import com.hans.aura.ui.common.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,7 +134,7 @@ class HomeViewModelTest {
         assertEquals(emptyList<JellyfinItem>(), done.playlists)
         assertEquals(emptyList<JellyfinItem>(), done.recentAlbums)
         assertEquals(emptyList<JellyfinItem>(), done.atmosAlbums)
-        assertEquals("artists offline", done.error)
+        assertEquals(UiText.Raw("artists offline"), done.error)
     }
 
     private fun model(): HomeViewModel = ViewModelProvider(

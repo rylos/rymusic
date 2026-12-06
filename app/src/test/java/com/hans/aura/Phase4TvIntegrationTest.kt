@@ -68,7 +68,7 @@ class Phase4TvIntegrationTest {
             albumArtist = "Charli xcx",
             imageTags = mapOf("Primary" to "tag1")
         )
-        val cursor = AuraSearchProvider.buildCursor(listOf(album), "http://192.168.1.10:8096")
+        val cursor = AuraSearchProvider.buildCursor(ApplicationProvider.getApplicationContext<AuraApp>().resources, listOf(album), "http://192.168.1.10:8096")
         assertEquals(1, cursor.count)
         assertTrue(cursor.moveToFirst())
         assertEquals("Brat", cursor.getString(cursor.getColumnIndexOrThrow(SearchManager.SUGGEST_COLUMN_TEXT_1)))

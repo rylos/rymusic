@@ -18,6 +18,7 @@ import com.hans.aura.data.PagedLibrary
 import com.hans.aura.data.Session
 import com.hans.aura.data.toDomainItem
 import com.hans.aura.data.toDomainItems
+import com.hans.aura.ui.common.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -158,7 +159,7 @@ class LibraryViewModelTest {
         val model = model()
         withTimeout(5000) { requests.receive() }.completeExceptionally(IllegalStateException("offline"))
         withTimeout(5000) { model.state.first { !it.loading && it.error != null } }
-        assertEquals("offline", model.state.value.error)
+        assertEquals(UiText.Raw("offline"), model.state.value.error)
         model.retry()
         withTimeout(5000) { requests.receive() }.complete(
             ItemsResponse(items = listOf(JellyfinItem(id = "recovered", type = "MusicAlbum")), totalRecordCount = 1)

@@ -1,14 +1,18 @@
 package com.hans.aura.ui.library
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.AtmosFilter
 import com.hans.aura.data.LibraryCache
 import com.hans.aura.data.SourceQueries
 import com.hans.aura.model.MediaItem
+import com.hans.aura.ui.common.UiText
+import com.hans.aura.ui.common.toUiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,14 +30,14 @@ private const val PAGE_SIZE = 60
 
 /** Server-side sort fields (Jellyfin SortBy). Random pages independently, so
  *  some items can be missed even after overlapping results are deduplicated. */
-enum class SortMode(val label: String, val sortBy: String, val defaultDesc: Boolean) {
-    TITLE("Title", "SortName", false),
-    ALBUM("Album", "Album", false),
-    ALBUM_ARTIST("Album artist", "AlbumArtist", false),
-    DATE_ADDED("Date added", "DateCreated", true),
-    LENGTH("Length", "Runtime", true),
-    PLAY_COUNT("Most played", "PlayCount", true),
-    RANDOM("Random", "Random", false)
+enum class SortMode(@param:StringRes val label: Int, val sortBy: String, val defaultDesc: Boolean) {
+    TITLE(R.string.library_sort_title, "SortName", false),
+    ALBUM(R.string.library_sort_album, "Album", false),
+    ALBUM_ARTIST(R.string.library_sort_album_artist, "AlbumArtist", false),
+    DATE_ADDED(R.string.library_sort_date_added, "DateCreated", true),
+    LENGTH(R.string.library_sort_length, "Runtime", true),
+    PLAY_COUNT(R.string.library_sort_most_played, "PlayCount", true),
+    RANDOM(R.string.library_sort_random, "Random", false)
 }
 
 /** A-Z rail: "#" catches numerics/symbols, then A-Z. */
@@ -75,7 +79,7 @@ data class LibraryUiState(
     val total: Int = Int.MAX_VALUE,
     val initialized: Boolean = false,
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val sort: SortMode = SortMode.TITLE,
     val desc: Boolean = false,
     val likedOnly: Boolean = false,
@@ -170,7 +174,7 @@ class LibraryViewModel(
     fun onSortClick(mode: SortMode) {
         val current = _state.value
         val wasLetter = current.letter
-        if (wasLetter != null) logAz("cleared reason=${mode.label} kind=$kind was=$wasLetter")
+        if (wasLetter != null) logAz("cleared reason=${mode.name} kind=$kind was=$wasLetter")
         if (mode == current.sort && mode != SortMode.RANDOM) {
             _state.update { it.copy(letter = null, desc = !it.desc) }
         } else if (mode != current.sort) {
@@ -290,7 +294,7 @@ class LibraryViewModel(
             if (!isCurrentLoad(generation)) return@onFailure
             Log.w(TAG, "page kind=$kind key=$key failed: ${e.message}")
             _state.update {
-                it.copy(loading = false, error = e.message ?: "Couldn't load from server")
+                it.copy(loading = false, error = e.toUiText())
             }
         }
     }

@@ -3,6 +3,8 @@ package com.hans.aura.ui
 import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import com.hans.aura.AuraApp
 import com.hans.aura.data.JellyfinItem
 import com.hans.aura.search.AuraSearchProvider
 import org.junit.Assert.assertEquals
@@ -16,7 +18,8 @@ class GlobalSearchSuggestionTest {
     fun selectingSuggestionsOpensTheirItems() {
         val types = listOf("MusicAlbum", "MusicArtist", "Audio")
         val items = types.map { JellyfinItem(id = "result-$it", name = "Hit", type = it) }
-        AuraSearchProvider.buildCursor(items, "").use { cursor ->
+        val resources = ApplicationProvider.getApplicationContext<AuraApp>().resources
+        AuraSearchProvider.buildCursor(resources, items, "").use { cursor ->
             for (item in items) {
                 check(cursor.moveToNext())
                 val action = cursor.getString(cursor.getColumnIndexOrThrow(SearchManager.SUGGEST_COLUMN_INTENT_ACTION))

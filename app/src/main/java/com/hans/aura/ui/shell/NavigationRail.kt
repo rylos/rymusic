@@ -1,6 +1,7 @@
 package com.hans.aura.ui.shell
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -76,14 +78,14 @@ import com.hans.aura.ui.theme.Surface
 import com.hans.aura.ui.theme.TextPrimary
 import com.hans.aura.ui.theme.TextSecondary
 
-internal enum class RailDestination(val screen: Screen, val label: String, val icon: Int) {
-    Home(Screen.Home, "Home", R.drawable.ic_nav_home),
-    Library(Screen.Albums, "Library", R.drawable.ic_library_music),
-    Genres(Screen.Genres, "Genres", R.drawable.ic_category),
-    Liked(Screen.Liked, "Liked", R.drawable.ic_favorite),
-    Search(Screen.Search, "Search", R.drawable.ic_nav_search),
-    Settings(Screen.Settings, "Settings", R.drawable.ic_nav_settings),
-    NowPlaying(Screen.NowPlaying, "Now Playing", R.drawable.ic_play_arrow);
+internal enum class RailDestination(val screen: Screen, @param:StringRes val label: Int, val icon: Int) {
+    Home(Screen.Home, R.string.rail_home, R.drawable.ic_nav_home),
+    Library(Screen.Albums, R.string.rail_library, R.drawable.ic_library_music),
+    Genres(Screen.Genres, R.string.rail_genres, R.drawable.ic_category),
+    Liked(Screen.Liked, R.string.rail_liked, R.drawable.ic_favorite),
+    Search(Screen.Search, R.string.rail_search, R.drawable.ic_nav_search),
+    Settings(Screen.Settings, R.string.rail_settings, R.drawable.ic_nav_settings),
+    NowPlaying(Screen.NowPlaying, R.string.rail_now_playing, R.drawable.ic_play_arrow);
 
     companion object {
         val mainEntries = entries.filterNot { it == NowPlaying }
@@ -323,11 +325,13 @@ private fun RailItem(
     val ink = if (selected) colors.onPrimary else colors.onSurface
     val outline = if (focused) Modifier.border(AuraSizes.focusBorder, AuraColors.CursorRing, shape)
     else Modifier
-    val description = if (playback == null) destination.label else buildString {
-        append("${destination.label}, ${playback.title}")
-        if (playback.artist.isNotBlank()) append(", ${playback.artist}")
-        append(if (playback.isPlaying) ", playing" else ", paused")
-    }
+    val label = stringResource(destination.label)
+    val description = if (playback == null) label else listOfNotNull(
+        label,
+        playback.title,
+        playback.artist.takeIf { it.isNotBlank() },
+        stringResource(if (playback.isPlaying) R.string.rail_state_playing else R.string.rail_state_paused)
+    ).joinToString()
     Row(
         modifier
             .fillMaxWidth()
@@ -383,7 +387,7 @@ private fun RailItem(
                     .clearAndSetSemantics {}
             ) {
                 Text(
-                    destination.label,
+                    label,
                     style = MaterialTheme.typography.titleMedium,
                     color = ink,
                     maxLines = 1,

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import com.hans.aura.R
 import com.hans.aura.data.AuthStore
 import com.hans.aura.data.CatalogHit
 import com.hans.aura.ui.common.AtmosChip
@@ -57,11 +59,11 @@ fun CatalogShelf(
 ) {
     if (hits.isEmpty()) return
     Text(
-        "From the catalog", style = MaterialTheme.typography.headlineSmall, color = TextPrimary,
+        stringResource(R.string.catalog_title), style = MaterialTheme.typography.headlineSmall, color = TextPrimary,
         modifier = Modifier.padding(horizontal = 56.dp, vertical = 6.dp)
     )
     Text(
-        "Albums the library doesn't have yet \u2014 OK imports one.",
+        stringResource(R.string.catalog_subtitle),
         fontSize = 13.sp, color = TextSecondary,
         modifier = Modifier.padding(horizontal = 56.dp)
     )
@@ -149,7 +151,7 @@ private fun CatalogHitRow(
                 }
             }
             Text(
-                hit.subtitle.ifBlank { "Unknown artist" },
+                hit.subtitle.ifBlank { stringResource(R.string.unknown_artist) },
                 color = TextSecondary,
                 fontSize = 13.sp,
                 maxLines = 1,
@@ -158,7 +160,7 @@ private fun CatalogHitRow(
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text = job?.label ?: "Import",
+            text = stringResource(job?.label ?: R.string.catalog_import),
             color = when {
                 job?.failed == true -> TextSecondary
                 busy -> TextSecondary

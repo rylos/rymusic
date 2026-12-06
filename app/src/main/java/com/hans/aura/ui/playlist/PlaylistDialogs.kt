@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 package com.hans.aura.ui.playlist
 
+import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,16 +40,21 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.model.Playlist
 import com.hans.aura.model.Track
-import com.hans.aura.ui.common.countLabel
+import com.hans.aura.ui.common.UiText
 import com.hans.aura.ui.common.requestFocusOnFrame
+import com.hans.aura.ui.common.resolve
 import com.hans.aura.ui.theme.AuraShapes
 import com.hans.aura.ui.theme.AuraSpacing
 import com.hans.aura.ui.theme.Border
@@ -84,7 +90,7 @@ fun PlaylistPickerDialog(
     var playlists by remember { mutableStateOf<List<Playlist>?>(null) }
     var creatingName by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf<UiText?>(null) }
 
     // The name field grabs every D-pad key, so without explicit focus routing
     // DOWN never reached Create and a new playlist could never be made (the
@@ -112,7 +118,8 @@ fun PlaylistPickerDialog(
                     // success (Retrofit bodies throw, but the dialog vanished
                     // before anyone could read the log).
                     android.util.Log.w("AURA_MENU", "create playlist failed: ${e.message}")
-                    status = "Could not create playlist: ${e.message ?: "server rejected it"}"
+                    status = e.message?.let { UiText.Res(R.string.picker_create_failed, listOf(it)) }
+                        ?: UiText.Res(R.string.picker_create_rejected)
                     creating = false
                 }
             }
@@ -151,7 +158,8 @@ fun PlaylistPickerDialog(
                 .padding(AuraSpacing.xl)
         ) {
             androidx.tv.material3.Text(
-                if (tracksToAdd.size == 1) "Add to playlist" else "Save ${tracksToAdd.size} tracks as playlist",
+                if (tracksToAdd.size == 1) stringResource(R.string.menu_add_to_playlist)
+                else pluralStringResource(R.plurals.picker_save_tracks, tracksToAdd.size, tracksToAdd.size),
                 fontSize = 24.sp, color = TextPrimary
             )
             Spacer(Modifier.height(20.dp))
@@ -161,7 +169,7 @@ fun PlaylistPickerDialog(
                 onClick = { creatingName = "" },
                 modifier = Modifier.focusRequester(firstFocus)
             ) {
-                androidx.tv.material3.Text("New playlist\u2026")
+                androidx.tv.material3.Text(stringResource(R.string.picker_new_playlist))
             }
             Spacer(Modifier.height(16.dp))
 
@@ -169,7 +177,7 @@ fun PlaylistPickerDialog(
                 androidx.compose.material3.TextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    placeholder = { androidx.compose.material3.Text("Playlist name") },
+                    placeholder = { androidx.compose.material3.Text(stringResource(R.string.picker_name_hint)) },
                     singleLine = true,
                     enabled = !creating,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -207,30 +215,30 @@ fun PlaylistPickerDialog(
                         enabled = newName.isNotBlank() && !creating,
                         onClick = submitNew,
                         modifier = Modifier.focusRequester(createFocus)
-                    ) { androidx.tv.material3.Text(if (creating) "Creating\u2026" else "Create") }
+                    ) { androidx.tv.material3.Text(stringResource(if (creating) R.string.picker_creating else R.string.picker_create)) }
                     androidx.tv.material3.Button(onClick = {
                         firstFocus.requestFocus()
                         creatingName = null
                         newName = ""
                         status = null
                     }) {
-                        androidx.tv.material3.Text("Cancel")
+                        androidx.tv.material3.Text(stringResource(R.string.action_cancel))
                     }
                 }
                 Spacer(Modifier.height(20.dp))
             }
 
             status?.let {
-                androidx.tv.material3.Text(it, color = TextSecondary, fontSize = 13.sp)
+                androidx.tv.material3.Text(it.resolve(), color = TextSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(12.dp))
             }
 
             when {
-                loaded == null -> androidx.tv.material3.Text("Loading playlists\u2026", color = TextSecondary)
+                loaded == null -> androidx.tv.material3.Text(stringResource(R.string.picker_loading), color = TextSecondary)
                 loaded.isEmpty() -> {
                     if (creatingName == null) {
                         androidx.tv.material3.Text(
-                            "No playlists yet \u2014 create one above",
+                            stringResource(R.string.picker_empty),
                             color = TextSecondary
                         )
                     }
@@ -276,7 +284,7 @@ fun PlaylistPickerDialog(
                                                     "AURA_MENU",
                                                     "add to \"${pl.name}\" failed: ${e.message}"
                                                 )
-                                                status = "Could not add: ${e.message}"
+                                                status = UiText.Res(R.string.picker_add_failed, listOf(e.message))
                                             }
                                         }
                                     }
@@ -290,7 +298,7 @@ fun PlaylistPickerDialog(
                                         fontWeight = if (rowFocused) FontWeight.SemiBold
                                         else FontWeight.Normal
                                     )
-                                    playlistCountLabel(pl.childCount)?.let { label ->
+                                    playlistCountLabel(LocalResources.current, pl.childCount)?.let { label ->
                                         Spacer(Modifier.width(12.dp))
                                         androidx.tv.material3.Text(
                                             label,
@@ -306,11 +314,11 @@ fun PlaylistPickerDialog(
 
             Spacer(Modifier.height(16.dp))
             androidx.tv.material3.Button(onClick = onDismiss) {
-                androidx.tv.material3.Text("Close")
+                androidx.tv.material3.Text(stringResource(R.string.action_close))
             }
         }
     }
 }
 
-internal fun playlistCountLabel(childCount: Int?): String? =
-    childCount?.let { countLabel(it, "track") }
+internal fun playlistCountLabel(resources: Resources, childCount: Int?): String? =
+    childCount?.let { resources.getQuantityString(R.plurals.track_count, it, it) }

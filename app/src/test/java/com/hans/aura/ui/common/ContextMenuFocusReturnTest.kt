@@ -24,6 +24,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.Fixtures
 import com.hans.aura.data.Session
 import com.hans.aura.model.Track
@@ -100,7 +101,7 @@ class ContextMenuFocusReturnTest {
                         onLongPress = {
                             ContextMenuHost.open(
                                 ContextMenuSpec(album.name, actions = listOf(
-                                    ContextAction("Album action") { menuClicks++ }
+                                    ContextAction("Album action", R.string.menu_view_album) { menuClicks++ }
                                 ))
                             )
                         },
@@ -114,7 +115,7 @@ class ContextMenuFocusReturnTest {
         val openingDown = SystemClock.uptimeMillis()
         sendOk(KeyEvent.ACTION_DOWN, openingDown)
         compose.mainClock.advanceTimeBy(600)
-        val action = compose.onNodeWithText("Album action")
+        val action = compose.onNodeWithText("View album")
         action.assertIsFocused()
 
         assertTrue(sendOk(KeyEvent.ACTION_DOWN, openingDown, repeatCount = 1))

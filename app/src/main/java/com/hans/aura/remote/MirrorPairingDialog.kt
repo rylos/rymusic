@@ -25,9 +25,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import com.hans.aura.R
 import com.hans.aura.ui.theme.AuraShapes
 import com.hans.aura.ui.common.requestFocusOnFrame
 
@@ -48,7 +50,7 @@ fun MirrorPairingHost() {
     val request by MirrorServer.pairing.collectAsState()
     request?.let { asking ->
         MirrorPairingOverlay(
-            deviceName = asking.name,
+            deviceName = asking.name ?: stringResource(R.string.pairing_unknown_device),
             onAllow = { MirrorServer.answerPairing(true) },
             onDeny = { MirrorServer.answerPairing(false) }
         )
@@ -83,7 +85,7 @@ fun MirrorPairingOverlay(
                 .padding(32.dp)
         ) {
             Text(
-                "Allow remote control?",
+                stringResource(R.string.pairing_title),
                 color = Color(0xFFF2ECE1),
                 fontSize = 26.sp
             )
@@ -94,7 +96,7 @@ fun MirrorPairingOverlay(
                 modifier = Modifier.padding(top = 10.dp)
             )
             Text(
-                "wants to control playback, the queue and navigation on this device.",
+                stringResource(R.string.pairing_message),
                 color = Color(0xFF9D948A),
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 6.dp)
@@ -104,8 +106,8 @@ fun MirrorPairingOverlay(
                 Modifier.padding(top = 28.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                PairingButton("Deny", focusRequester = null, onClick = onDeny)
-                PairingButton("Allow", focusRequester = allowFocus, onClick = onAllow)
+                PairingButton(stringResource(R.string.pairing_deny), focusRequester = null, onClick = onDeny)
+                PairingButton(stringResource(R.string.pairing_allow), focusRequester = allowFocus, onClick = onAllow)
             }
         }
     }

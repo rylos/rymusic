@@ -1,14 +1,18 @@
 package com.hans.aura.ui.search
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.CatalogHit
 import com.hans.aura.data.MusicSource
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.Prefs
+import com.hans.aura.ui.common.UiText
+import com.hans.aura.ui.common.toUiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,7 +42,7 @@ data class SearchUiState(
     val artists: List<Artist>? = null,
     val searching: Boolean = false,
     val recentSearches: List<String> = emptyList(),
-    val error: String? = null,
+    val error: UiText? = null,
     val catalog: CatalogUiState = CatalogUiState()
 ) {
     val allEmpty: Boolean
@@ -66,7 +70,7 @@ data class CatalogUiState(
 
 /** One in-flight (or finished) import, as the row shows it. */
 data class CatalogImport(
-    val label: String,
+    @param:StringRes val label: Int,
     val running: Boolean = true,
     val failed: Boolean = false
 )
@@ -135,7 +139,7 @@ class SearchViewModel(private val app: AuraApp) : ViewModel() {
         if (existing != null && !existing.failed) return
         if (importJobs[hit.id]?.isActive == true) return
 
-        setImport(hit.id, CatalogImport(label = "Queued"))
+        setImport(hit.id, CatalogImport(label = R.string.catalog_queued))
         Log.d(TAG, "import id=${hit.id} title=${hit.title}")
         importJobs[hit.id] = viewModelScope.launch {
             val jobId = withContext(Dispatchers.IO) {
@@ -143,7 +147,7 @@ class SearchViewModel(private val app: AuraApp) : ViewModel() {
             }
             if (jobId.isNullOrBlank()) {
                 Log.w(TAG, "import id=${hit.id} did not start")
-                setImport(hit.id, CatalogImport("Couldn't start import", running = false, failed = true))
+                setImport(hit.id, CatalogImport(R.string.catalog_start_failed, running = false, failed = true))
                 return@launch
             }
             pollImport(hit.id, jobId)
@@ -159,7 +163,7 @@ class SearchViewModel(private val app: AuraApp) : ViewModel() {
 
             when (val label = jobLabel(jobState)) {
                 null -> Unit
-                LABEL_READY -> {
+                R.string.catalog_ready -> {
                     // Drop the source's caches first, then let the screen ask the
                     // navigation host for a library refresh: the album has to be
                     // in /v1/library by the time Albums re-reads it.
@@ -170,7 +174,7 @@ class SearchViewModel(private val app: AuraApp) : ViewModel() {
                         st.copy(
                             catalog = st.catalog.copy(
                                 imports = st.catalog.imports + (albumId to CatalogImport(
-                                    label = "Ready \u2014 refreshing library",
+                                    label = label,
                                     running = false
                                 )),
                                 libraryChangedTick = st.catalog.libraryChangedTick + 1
@@ -187,7 +191,7 @@ class SearchViewModel(private val app: AuraApp) : ViewModel() {
                 }
             }
         }
-        setImport(albumId, CatalogImport("Still working \u2014 check Albums", running = false))
+        setImport(albumId, CatalogImport(R.string.catalog_still_working, running = false))
     }
 
     private fun setImport(albumId: String, value: CatalogImport) {
@@ -240,7 +244,7 @@ class SearchViewModel(private val app: AuraApp) : ViewModel() {
                 it.copy(
                     tracks = emptyList(), albums = emptyList(), artists = emptyList(),
                     searching = false,
-                    error = e.message ?: "Couldn't load from server"
+                    error = e.toUiText()
                 )
             }
         }
@@ -265,23 +269,22 @@ class SearchViewModel(private val app: AuraApp) : ViewModel() {
     }
 
     private companion object {
-        const val LABEL_READY = "ready"
-
         /** Job states that mean "nothing more will happen without the user". */
         val TERMINAL_FAILURES = setOf("failed", "cancelled")
 
         /** Index job states -> the one line shown on the row. */
-        fun jobLabel(state: String): String? = when (state.lowercase()) {
-            "queued", "pending" -> "Queued"
-            "resolving" -> "Resolving\u2026"
-            "downloading" -> "Downloading\u2026"
-            "decrypting" -> "Decrypting\u2026"
-            "packaging" -> "Packaging\u2026"
-            "tagging" -> "Tagging\u2026"
-            "ingesting" -> "Adding to library\u2026"
-            "ready", "ready_partial" -> LABEL_READY
-            "failed" -> "Import failed"
-            "cancelled" -> "Import cancelled"
+        @StringRes
+        fun jobLabel(state: String): Int? = when (state.lowercase()) {
+            "queued", "pending" -> R.string.catalog_queued
+            "resolving" -> R.string.catalog_resolving
+            "downloading" -> R.string.catalog_downloading
+            "decrypting" -> R.string.catalog_decrypting
+            "packaging" -> R.string.catalog_packaging
+            "tagging" -> R.string.catalog_tagging
+            "ingesting" -> R.string.catalog_ingesting
+            "ready", "ready_partial" -> R.string.catalog_ready
+            "failed" -> R.string.catalog_failed
+            "cancelled" -> R.string.catalog_cancelled
             else -> null
         }
     }

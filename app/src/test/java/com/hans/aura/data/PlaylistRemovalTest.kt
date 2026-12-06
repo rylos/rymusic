@@ -125,6 +125,7 @@ class PlaylistRemovalTest {
             error?.message
         )
         assertEditFailure(error, PlaylistEditOutcome.FAILED, IllegalStateException::class.java)
+        assertEquals(PlaylistEditRefused.Reason.HIDDEN_TRACKS, (error?.cause as? PlaylistEditRefused)?.reason)
         assertRefetch()
         assertUnfilteredRead()
         assertEquals(2, server.requestCount)

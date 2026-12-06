@@ -3,11 +3,13 @@ package com.hans.aura.search
 import android.app.SearchManager
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.res.Resources
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.BaseColumns
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.AuthStore
 import com.hans.aura.data.JellyfinItem
 import kotlinx.coroutines.runBlocking
@@ -45,7 +47,7 @@ class AuraSearchProvider : ContentProvider() {
             }
         }.getOrDefault(emptyList())
 
-        return buildCursor(items, session.serverUrl)
+        return buildCursor(app.resources, items, session.serverUrl)
     }
 
     override fun getType(uri: Uri): String = SearchManager.SUGGEST_MIME_TYPE
@@ -66,14 +68,14 @@ class AuraSearchProvider : ContentProvider() {
 
         fun emptyCursor(): MatrixCursor = MatrixCursor(COLUMNS)
 
-        fun buildCursor(items: List<JellyfinItem>, serverUrl: String): MatrixCursor {
+        fun buildCursor(resources: Resources, items: List<JellyfinItem>, serverUrl: String): MatrixCursor {
             val cursor = MatrixCursor(COLUMNS)
             items.forEachIndexed { index, item ->
                 val subtitle = when (item.type) {
-                    "MusicAlbum" -> item.albumArtist ?: item.artistNames.ifBlank { "Album" }
-                    "MusicArtist" -> "Artist"
+                    "MusicAlbum" -> item.albumArtist ?: item.artistNames.ifBlank { resources.getString(R.string.kind_album) }
+                    "MusicArtist" -> resources.getString(R.string.kind_artist)
                     "Audio" -> listOfNotNull(item.artistNames.takeIf { it.isNotBlank() }, item.album)
-                        .joinToString(" \u00B7 ").ifBlank { "Track" }
+                        .joinToString(" \u00B7 ").ifBlank { resources.getString(R.string.kind_track) }
                     else -> item.type
                 }
                 val artId = item.albumId?.takeIf { item.primaryImageTag == null } ?: item.id

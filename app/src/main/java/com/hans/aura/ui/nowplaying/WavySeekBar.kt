@@ -24,11 +24,13 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.tv.material3.MaterialTheme
+import com.hans.aura.R
 import com.hans.aura.ui.theme.AuraMotion
 import com.hans.aura.ui.theme.AuraSizes
 import com.hans.aura.ui.theme.Border
@@ -64,6 +66,7 @@ internal fun WavySeekBar(
             }
         }
     }
+    val description = stringResource(R.string.np_position)
     Canvas(
         modifier
             .fillMaxWidth()
@@ -79,7 +82,7 @@ internal fun WavySeekBar(
                 true
             }
             .semantics {
-                contentDescription = "Playback position"
+                contentDescription = description
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction(), 0f..1f)
             }
             .focusable()

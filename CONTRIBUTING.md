@@ -18,13 +18,16 @@ Personal project, but PRs are welcome. Ground rules:
 - For lyric changes, preserve the [format and timing rules](docs/LYRICS.md).
   Parser coverage lives in `LyricsStoreTest`, `TtmlLyricsTest` and `LyricBreaksTest`;
   changes to lyric presentation also need device checks.
+- User-visible text goes in `res/values/strings.xml` with its Italian translation in
+  `res/values-it/strings.xml`; lint fails on a missing one. Keep labels short for the TV rows.
 - Keep the user-visible UX rules: unmistakable focus outlines, ~120dp bottom spacer so
   the now-playing bar never covers the last row, BACK restores exact focus + scroll.
 
 ### Regenerate the Baseline Profile
 
 Connect a disposable Android TV device or emulator (API 33+ or rooted API 28–32), install Aura with
-`./gradlew :app:installRelease`, and sign in to a Jellyfin music library. Pick
+`./gradlew :app:installRelease`, and sign in to a Jellyfin music library. Set the device to
+English: the profile and the benchmarks find controls by their English labels. Pick
 a playable album visible on Home without scrolling. With that device still
 connected, run:
 

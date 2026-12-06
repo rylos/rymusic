@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hans.aura.AuraApp
 import com.hans.aura.data.MusicSources
+import com.hans.aura.ui.common.UiText
+import com.hans.aura.ui.common.toUiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -41,7 +43,7 @@ data class HomeUiState(
     val artists: List<Artist>? = null,
     val playlists: List<Playlist>? = null,
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     /** Only a backend with play history has these shelves at all. */
     val historyShelves: Boolean = false
 ) {
@@ -148,7 +150,7 @@ class HomeViewModel(private val app: AuraApp) : ViewModel() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(TAG, "shelf load failed: ${e.message}")
-                _state.update { it.copy(error = e.message ?: "Couldn't load from server") }
+                _state.update { it.copy(error = e.toUiText()) }
             } finally {
                 if (isActive) _state.update { it.copy(loading = false) }
             }
@@ -165,7 +167,7 @@ class HomeViewModel(private val app: AuraApp) : ViewModel() {
                 Log.w(TAG, "shelf \"$name\" unavailable: ${e.message}")
                 // Remembered only so an all-empty Home can explain itself; a
                 // Home with other shelves loaded never shows this.
-                _state.update { it.copy(error = it.error ?: (e.message ?: "Couldn't load from server")) }
+                _state.update { it.copy(error = it.error ?: e.toUiText()) }
             }
             .getOrNull()
 

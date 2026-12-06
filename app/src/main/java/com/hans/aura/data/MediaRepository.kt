@@ -63,15 +63,20 @@ class MediaRepository(
                 require(occurrence >= 0) { "Invalid playlist occurrence" }
                 val items = api().getPlaylistItems(playlistId, checkNotNull(userId()) { "Not signed in" }).items
                 val matches = items.indices.filter { items[it].id == itemId }
-                val index = checkNotNull(matches.getOrNull(occurrence)) { "Playlist entry no longer exists" }
+                val index = matches.getOrNull(occurrence) ?: throw PlaylistEditRefused(
+                    PlaylistEditRefused.Reason.ENTRY_GONE, "Playlist entry no longer exists"
+                )
                 if (matches.size == 1) {
                     val entryId = checkNotNull(items[index].playlistItemId?.takeIf { it.isNotBlank() }) {
                         "Missing playlist entry id"
                     }
                     suspend { api().removeFromPlaylist(playlistId, entryId) }
                 } else {
-                    check(api().getPlaylist(playlistId).itemIds.size <= items.size) {
-                        "This playlist has tracks you can't see, so one copy can't be removed safely"
+                    if (api().getPlaylist(playlistId).itemIds.size > items.size) {
+                        throw PlaylistEditRefused(
+                            PlaylistEditRefused.Reason.HIDDEN_TRACKS,
+                            "This playlist has tracks you can't see, so one copy can't be removed safely"
+                        )
                     }
                     val ids = items.filterIndexed { i, _ -> i != index }.map { it.id }
                     suspend { api().updatePlaylist(playlistId, PlaylistItemsUpdate(ids = ids)) }

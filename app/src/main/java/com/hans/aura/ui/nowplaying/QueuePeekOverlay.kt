@@ -34,9 +34,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.MaterialTheme
+import com.hans.aura.R
 import com.hans.aura.model.Track
 import com.hans.aura.ui.common.InitialFocusOnPush
 import com.hans.aura.ui.common.formatDuration
@@ -146,15 +149,18 @@ internal fun QueuePeekOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 androidx.tv.material3.Text(
-                    "Up next",
+                    stringResource(R.string.peek_title),
                     fontSize = AuraTypography.caption,
                     color = colors.primary,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.weight(1f))
                 androidx.tv.material3.Text(
-                    if (upcoming.size > 3) "$total queued \u00B7 DOWN for more"
-                    else "$total queued",
+                    pluralStringResource(
+                        if (upcoming.size > 3) R.plurals.peek_queued_more else R.plurals.peek_queued,
+                        total,
+                        total
+                    ),
                     fontSize = AuraTypography.caption,
                     color = TextSecondary
                 )
@@ -200,7 +206,7 @@ private fun PeekRow(
             .then(if (focused) Modifier.border(AuraSizes.focusBorder, FocusOutline, shape) else Modifier)
             // Before the focus target, as everywhere else in the app.
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClickLabel = "Jump to ${track.name}") { onClick() }
+            .clickable(onClickLabel = stringResource(R.string.peek_jump_to, track.name)) { onClick() }
             .padding(horizontal = AuraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -223,7 +229,7 @@ private fun PeekRow(
                 overflow = TextOverflow.Ellipsis
             )
             androidx.tv.material3.Text(
-                track.artistNames.ifBlank { "Unknown artist" },
+                track.artistNames.ifBlank { stringResource(R.string.unknown_artist) },
                 fontSize = AuraTypography.caption,
                 color = TextSecondary,
                 maxLines = 1,

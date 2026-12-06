@@ -3,6 +3,7 @@
 package com.hans.aura.ui.common
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import com.hans.aura.AuraApp
 import com.hans.aura.model.Track
 import com.hans.aura.ui.theme.AuraColors
@@ -55,10 +57,12 @@ import com.hans.aura.ui.theme.TextPrimary
 import com.hans.aura.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
-/** One row in a context menu. `icon` is a Material Symbols drawable id
- *  (ic_*); when null the row is text-only. */
+/** One row in a context menu. `name` identifies the action in the logs and is
+ *  never translated; `label` is what the row shows. `icon` is a Material
+ *  Symbols drawable id (ic_*); when null the row is text-only. */
 data class ContextAction(
-    val label: String,
+    val name: String,
+    @param:StringRes val label: Int,
     val icon: Int? = null,
     val onSelect: () -> Unit
 )
@@ -84,7 +88,7 @@ object ContextMenuHost {
     var pickerInvoker: FocusRequester? = null
 
     fun open(spec: ContextMenuSpec) {
-        android.util.Log.d("AURA_MENU", "host.open \"${spec.title}\" actions=${spec.actions.map { it.label }}")
+        android.util.Log.d("AURA_MENU", "host.open \"${spec.title}\" actions=${spec.actions.map { it.name }}")
         current = spec
     }
     fun openPicker(tracks: List<Track>, invoker: FocusRequester? = null) {
@@ -213,11 +217,11 @@ fun ContextMenuOverlay(spec: ContextMenuSpec, onDismiss: () -> Unit) {
             ) {
                 spec.actions.forEachIndexed { i, action ->
                     MenuAction(
-                        label = action.label,
+                        label = stringResource(action.label),
                         icon = action.icon,
                         modifier = if (i == 0) Modifier.focusRequester(firstFocus) else Modifier
                     ) {
-                        android.util.Log.d("AURA_MENU", "select[$i]=${action.label}")
+                        android.util.Log.d("AURA_MENU", "select[$i]=${action.name}")
                         onDismiss()
                         action.onSelect()
                     }

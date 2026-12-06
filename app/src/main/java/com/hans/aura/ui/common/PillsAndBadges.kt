@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -84,7 +85,7 @@ fun HeartToggle(
             .onFocusChanged { focused = it.isFocused }
             .clickable(
                 enabled = onClick != null,
-                onClickLabel = if (favorite) "Remove from favorites" else "Add to favorites"
+                onClickLabel = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add)
             ) { onClick?.invoke() }
     }
     Box(
@@ -98,7 +99,7 @@ fun HeartToggle(
             ),
             // Announce the interactive variant; the indicator stays decorative.
             contentDescription = if (interactive) {
-                if (favorite) "Remove from favorites" else "Add to favorites"
+                stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add)
             } else null,
             tint = if (focused) colors.onSecondaryContainer else if (favorite) colors.primary else TextSecondary,
             modifier = Modifier.size(iconSize)
@@ -133,7 +134,7 @@ fun AtmosFilterPill(
         modifier
             .semantics { this.selected = selected }
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClickLabel = "Only Atmos") { onClick() }
+            .clickable(onClickLabel = stringResource(R.string.atmos_only)) { onClick() }
             .clip(shape)
             .background(if (selected) colors.primary else fill)
             .border(
@@ -149,7 +150,7 @@ fun AtmosFilterPill(
                 if (selected) R.drawable.ic_spatial_audio
                 else R.drawable.ic_spatial_audio_off
             ),
-            contentDescription = "Only Atmos",
+            contentDescription = stringResource(R.string.atmos_only),
             tint = when {
                 selected -> colors.onPrimary
                 else -> TextPrimary

@@ -29,8 +29,10 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.tv.material3.MaterialTheme
+import com.hans.aura.R
 import com.hans.aura.ui.common.ConnectedAction
 import com.hans.aura.ui.common.ConnectedActions
 import com.hans.aura.ui.common.ContextMenuHost
@@ -94,19 +96,19 @@ fun QueueScreen(player: PlayerConnection, onBack: () -> Unit, initialFocus: Bool
         // this row keeps the compact 38dp / 13sp / 11dp metrics from AuraSizes.
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.tv.material3.Text(
-                "Queue \u00B7 ${queue.size}",
+                stringResource(R.string.queue_title, queue.size),
                 style = MaterialTheme.typography.headlineSmall, color = TextPrimary
             )
             Spacer(Modifier.weight(1f))
             ConnectedActions(
                 actions = listOf(
                     ConnectedAction(
-                        label = if (shuffle) "Shuffle on" else "Shuffle off",
+                        label = stringResource(if (shuffle) R.string.queue_shuffle_on else R.string.queue_shuffle_off),
                         active = shuffle,
                         onClick = { player.setShuffle(!shuffle) }
                     ),
                     ConnectedAction(
-                        label = if (smart) "Normal order" else "Smart",
+                        label = stringResource(if (smart) R.string.queue_normal_order else R.string.queue_smart),
                         active = smart,
                         onClick = {
                             if (smart) player.restoreNormalOrder() else player.applySmartOrder()
@@ -114,9 +116,9 @@ fun QueueScreen(player: PlayerConnection, onBack: () -> Unit, initialFocus: Bool
                     ),
                     ConnectedAction(
                         label = when (repeatMode) {
-                            Player.REPEAT_MODE_ALL -> "Repeat all"
-                            Player.REPEAT_MODE_ONE -> "Repeat one"
-                            else -> "Repeat off"
+                            Player.REPEAT_MODE_ALL -> stringResource(R.string.repeat_all)
+                            Player.REPEAT_MODE_ONE -> stringResource(R.string.repeat_one)
+                            else -> stringResource(R.string.repeat_off)
                         },
                         active = repeatMode != Player.REPEAT_MODE_OFF,
                         onClick = { player.setRepeat(nextRepeatMode(repeatMode)) }
@@ -129,7 +131,7 @@ fun QueueScreen(player: PlayerConnection, onBack: () -> Unit, initialFocus: Bool
             if (upcoming > 0) {
                 Spacer(Modifier.width(AuraSpacing.xs))
                 HeaderActionButton(
-                    label = "Clear ($upcoming)",
+                    label = stringResource(R.string.queue_clear, upcoming),
                     onClick = { player.clearUpcoming() }
                 )
             }
@@ -141,14 +143,14 @@ fun QueueScreen(player: PlayerConnection, onBack: () -> Unit, initialFocus: Bool
             if (!empty) {
                 Spacer(Modifier.width(AuraSpacing.xs))
                 HeaderActionButton(
-                    label = "Save queue as playlist",
+                    label = stringResource(R.string.queue_save),
                     modifier = Modifier.focusRequester(saveFocus),
                     onClick = { ContextMenuHost.openPicker(queue, saveFocus) }
                 )
             }
             Spacer(Modifier.width(AuraSpacing.sm))
             HeaderActionButton(
-                label = "Back",
+                label = stringResource(R.string.action_back),
                 modifier = if (empty) Modifier.focusRequester(contentFocus) else Modifier,
                 onClick = onBack
             )
@@ -157,7 +159,7 @@ fun QueueScreen(player: PlayerConnection, onBack: () -> Unit, initialFocus: Bool
 
         if (empty) {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
-                androidx.tv.material3.Text("Queue is empty", color = TextSecondary)
+                androidx.tv.material3.Text(stringResource(R.string.queue_empty), color = TextSecondary)
             }
         } else {
             LazyColumn(
@@ -192,7 +194,7 @@ fun QueueScreen(player: PlayerConnection, onBack: () -> Unit, initialFocus: Bool
                 item {
                     Spacer(Modifier.height(AuraSizes.minTarget))
                     androidx.tv.material3.Text(
-                        "Queue ends here",
+                        stringResource(R.string.queue_end),
                         color = TextSecondary, fontSize = AuraTypography.caption,
                         modifier = Modifier.padding(horizontal = AuraSpacing.lg)
                     )
@@ -263,9 +265,9 @@ private fun SleepChip(player: PlayerConnection) {
     }
     val remainingMs = remaining
     val label = when {
-        remainingMs != null -> "Sleep " + sleepClock(remainingMs)
-        step in 1..4 -> "Sleep ${presets[step - 1]} min"
-        else -> "Sleep off"
+        remainingMs != null -> stringResource(R.string.queue_sleep_left, sleepClock(remainingMs))
+        step in 1..4 -> stringResource(R.string.queue_sleep_minutes, presets[step - 1])
+        else -> stringResource(R.string.queue_sleep_off)
     }
     HeaderActionButton(label = label, active = remainingMs != null) {
         step = (step + 1) % (presets.size + 1)

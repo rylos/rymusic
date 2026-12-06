@@ -24,10 +24,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hans.aura.R
 import com.hans.aura.ui.theme.AuraShapes
 import com.hans.aura.ui.theme.TextPrimary
 import com.hans.aura.ui.theme.TextSecondary
@@ -98,6 +100,6 @@ private fun ErrorRetryButton(onRetry: () -> Unit, modifier: Modifier = Modifier)
             .padding(horizontal = 30.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        androidx.tv.material3.Text("Retry", fontSize = 16.sp, color = TextPrimary)
+        androidx.tv.material3.Text(stringResource(R.string.action_retry), fontSize = 16.sp, color = TextPrimary)
     }
 }

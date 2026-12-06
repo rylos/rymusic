@@ -92,6 +92,7 @@ lead line, instrumental-break dots and a per-track timing nudge. Online lookup v
 - **Remote control** — Aura is a Jellyfin "Play On" target for any Jellyfin client, and
   serves a paired LAN link for **[Aura Remote](https://github.com/gahtv/aura-remote)**,
   a browser remote with queue, lyrics and on-screen mirroring.
+- **English and Italian** — the interface follows the TV's language.
 - **Fast starts** — library lists and the Atmos catalogue persist in a Room cache
   (24-hour lifetime, refreshable from Settings), and release builds ship a baseline
   profile.

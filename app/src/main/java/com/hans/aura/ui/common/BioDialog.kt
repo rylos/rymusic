@@ -39,10 +39,12 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.hans.aura.R
 import com.hans.aura.ui.theme.AuraColors
 import com.hans.aura.ui.theme.AuraShapes
 import com.hans.aura.ui.theme.AuraSizes
@@ -81,7 +83,7 @@ internal fun BioPreview(text: String, modifier: Modifier = Modifier, onClick: ()
             modifier = Modifier.weight(1f, fill = false)
         )
         Text(
-            "More",
+            stringResource(R.string.bio_more),
             fontSize = AuraTypography.label,
             color = if (focused) TextPrimary else colors.primary,
             modifier = Modifier.padding(start = AuraSpacing.xxs)

@@ -49,6 +49,14 @@ class HomeChannelPublisherTest {
     }
 
     @Test
+    @Config(qualifiers = "it")
+    fun existingChannelIsRenamedToTheSystemLanguage() {
+        HomeChannelPublisher.publish(app, listOf(Fixtures.domainAlbum("first")), "http://example.test")
+        assertEquals(TvContract.buildChannelUri(7) to "Aura — Novità e Atmos", provider.renamed)
+        assertEquals(1, provider.inserted.size)
+    }
+
+    @Test
     fun cachedChannelRequestsOnceAndDoesNotOverrideLaterUserChoice() {
         HomeChannelPublisher.publish(app, listOf(Fixtures.domainAlbum("first")), "http://example.test")
         assertEquals(listOf(7L), BrowsableRequests.ids)
@@ -139,6 +147,7 @@ class HomeChannelPublisherTest {
         val programs = linkedMapOf(10L to 7L, 11L to 7L, 12L to 8L)
         val deletes = mutableListOf<Uri>()
         val inserted = mutableListOf<ContentValues>()
+        var renamed: Pair<Uri, String>? = null
         var failQuery = false
         var failInsert = false
         private var nextId = 20L
@@ -172,6 +181,9 @@ class HomeChannelPublisherTest {
             return TvContract.buildPreviewProgramUri(id)
         }
 
-        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
+            renamed = uri to requireNotNull(values).getAsString("display_name")
+            return 1
+        }
     }
 }

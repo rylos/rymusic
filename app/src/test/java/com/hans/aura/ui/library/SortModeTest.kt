@@ -1,16 +1,23 @@
 package com.hans.aura.ui.library
 
+import androidx.test.core.app.ApplicationProvider
+import com.hans.aura.AuraApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
  * The sort pill maps a [SortMode] onto a Jellyfin SortBy string plus a default
  * direction; both are part of the cache key, so a wrong mapping silently serves
  * the wrong ordering.
  */
+@RunWith(RobolectricTestRunner::class)
 class SortModeTest {
+
+    private val resources = ApplicationProvider.getApplicationContext<AuraApp>().resources
 
     @Test
     fun `sortBy values match the Jellyfin SortBy vocabulary`() {
@@ -36,7 +43,7 @@ class SortModeTest {
 
     @Test
     fun `every mode has a label and the labels are unique`() {
-        val labels = SortMode.entries.map { it.label }
+        val labels = SortMode.entries.map { resources.getString(it.label) }
         assertEquals(SortMode.entries.size, labels.toSet().size)
         assertTrue(labels.all { it.isNotBlank() })
     }

@@ -57,6 +57,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
@@ -70,6 +72,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.model.Track
 import com.hans.aura.data.KaraokeFill
 import com.hans.aura.data.Lrclib
@@ -90,6 +93,7 @@ import com.hans.aura.data.toLyricLine
 import com.hans.aura.data.toTimedLyricLine
 import com.hans.aura.ui.common.AutoFitMarqueeText
 import com.hans.aura.ui.common.AuraLoadingIndicator
+import com.hans.aura.ui.common.textLocale
 import com.hans.aura.ui.common.url
 import com.hans.aura.ui.player.PlayerConnection
 import com.hans.aura.ui.player.rememberPlaybackPosition
@@ -104,7 +108,6 @@ import com.hans.aura.ui.theme.TextPrimary
 import com.hans.aura.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.max
 
 internal fun lyricVoiceStyle(
@@ -177,8 +180,8 @@ fun LyricsPane(
 
     val offset = remember(item?.id) { mutableStateOf(Prefs.lyricsOffsetMs(trackId)) }
     var offsetMs by offset
-    // Chip TEXT is kept after it hides so the fade-out does not empty the pill.
-    var offsetChip by remember(item?.id) { mutableStateOf<String?>(null) }
+    // The chip's offset is kept after it hides so the fade-out does not empty the pill.
+    var offsetChip by remember(item?.id) { mutableStateOf<Long?>(null) }
     var chipVisible by remember(item?.id) { mutableStateOf(false) }
     var chipTick by remember(item?.id) { mutableIntStateOf(0) }
 
@@ -267,8 +270,7 @@ fun LyricsPane(
             .coerceIn(-Prefs.LYRICS_OFFSET_MAX_MS, Prefs.LYRICS_OFFSET_MAX_MS)
         offsetMs = next
         Prefs.setLyricsOffsetMs(trackId, next)
-        offsetChip = if (next == 0L) "offset reset"
-        else "offset " + String.format(Locale.US, "%+.1fs", next / 1000.0)
+        offsetChip = next
         chipVisible = true
         chipTick++
         android.util.Log.i("AURA_LYRICS", "offset item=$trackId ms=$next")
@@ -338,7 +340,7 @@ fun LyricsPane(
             }
             loadedLines == null -> if (!ambient) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    AuraLoadingIndicator("Loading lyrics")
+                    AuraLoadingIndicator(stringResource(R.string.lyrics_loading))
                 }
             }
             loadedLines.isEmpty() -> if (!ambient) {
@@ -476,7 +478,7 @@ fun LyricsPane(
         ) {
             val shape = AuraShapes.control
             androidx.tv.material3.Text(
-                text = offsetChip.orEmpty(),
+                text = offsetChip?.let { offsetLabel(it) }.orEmpty(),
                 color = colors.onPrimary,
                 fontSize = AuraTypography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
@@ -487,6 +489,13 @@ fun LyricsPane(
             )
         }
     }
+}
+
+@Composable
+private fun offsetLabel(offsetMs: Long): String {
+    if (offsetMs == 0L) return stringResource(R.string.lyrics_offset_reset)
+    val seconds = String.format(LocalResources.current.textLocale(), "%+.1f", offsetMs / 1000.0)
+    return stringResource(R.string.lyrics_offset, seconds)
 }
 
 @Composable
@@ -501,7 +510,7 @@ internal fun LyricCreditsFooter(credits: LyricCredits) {
     ) {
         if (credits.writers.isNotEmpty()) {
             Text(
-                text = "Written by: ${credits.writers.joinToString()}",
+                text = stringResource(R.string.lyrics_written_by, credits.writers.joinToString()),
                 color = TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
@@ -509,7 +518,7 @@ internal fun LyricCreditsFooter(credits: LyricCredits) {
         }
         if (credits.transcribers.isNotEmpty()) {
             Text(
-                text = "Lyrics transcribed by: ${credits.transcribers.joinToString()}",
+                text = stringResource(R.string.lyrics_transcribed_by, credits.transcribers.joinToString()),
                 color = TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
@@ -529,13 +538,13 @@ private fun NoTrackLyricsState() {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            "Nothing playing",
+            stringResource(R.string.np_nothing_playing),
             color = TextPrimary,
             style = MaterialTheme.typography.headlineSmall
         )
         Spacer(Modifier.height(AuraSpacing.xs))
         Text(
-            "Start a track to view its lyrics.",
+            stringResource(R.string.lyrics_nothing_playing_hint),
             color = TextSecondary,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
@@ -569,20 +578,20 @@ private fun NoLyricsState(
             Spacer(Modifier.height(AuraSpacing.lg))
         }
         androidx.tv.material3.Text(
-            if (instrumental) "Instrumental" else "No synced lyrics for this track",
+            stringResource(if (instrumental) R.string.lyrics_instrumental else R.string.lyrics_none),
             color = TextPrimary,
             fontSize = AuraTypography.title
         )
         Spacer(Modifier.height(AuraSpacing.xs))
         androidx.tv.material3.Text(
-            when {
-                instrumental -> "This track has no vocals."
-                !webEnabled ->
-                    "Turn on \u201CLook up lyrics online\u201D in Settings to search LRCLIB for lyrics."
-                webChecked && !webFound ->
-                    "LRCLIB has no lyrics for this track either."
-                else -> "Looking online\u2026"
-            },
+            stringResource(
+                when {
+                    instrumental -> R.string.lyrics_instrumental_hint
+                    !webEnabled -> R.string.lyrics_none_enable_web
+                    webChecked && !webFound -> R.string.lyrics_none_web
+                    else -> R.string.lyrics_searching_web
+                }
+            ),
             color = TextSecondary,
             fontSize = AuraTypography.bodySmall,
             textAlign = TextAlign.Center

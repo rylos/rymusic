@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -57,8 +58,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.ui.common.AuraTextField
+import com.hans.aura.ui.common.UiText
 import com.hans.aura.ui.common.requestFocusOnFrame
+import com.hans.aura.ui.common.resolve
 import com.hans.aura.ui.theme.AuraColors
 import com.hans.aura.ui.theme.AuraShapes
 import com.hans.aura.ui.theme.AuraSizes
@@ -92,7 +96,7 @@ fun LoginScreen(
     var serverUrl by remember { mutableStateOf(initialServerUrl.orEmpty()) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<UiText?>(null) }
     var busy by remember { mutableStateOf(false) }
     var qcPanel by remember { mutableStateOf<QuickConnectPanel?>(null) }
     var qcJob by remember { mutableStateOf<Job?>(null) }
@@ -129,7 +133,7 @@ fun LoginScreen(
         if (busy) return
         val server = serverUrl.trim()
         if (server.isBlank()) {
-            error = "Enter the server address first."
+            error = UiText.Res(R.string.login_error_no_server)
             return
         }
         busy = true
@@ -138,26 +142,26 @@ fun LoginScreen(
             val api = app.jellyfin.apiForServer(server)
             val enabled = runCatching { api.quickConnectEnabled() }.getOrElse { e ->
                 busy = false
-                error = "Could not reach the server. Check the URL: ${e.message}"
+                error = UiText.Res(R.string.login_error_unreachable, listOf(e.message))
                 android.util.Log.i("AURA_QC", "enabled check failed: ${e.message}")
                 return@launch
             }
             if (!enabled) {
                 busy = false
-                error = "Quick Connect is off on this server (Dashboard > General > Quick Connect)."
+                error = UiText.Res(R.string.quick_connect_error_disabled)
                 android.util.Log.i("AURA_QC", "disabled on $server")
                 return@launch
             }
             val res = runCatching { api.quickConnectInitiate() }.getOrElse { e ->
                 busy = false
-                error = "Quick Connect could not start: ${e.message}"
+                error = UiText.Res(R.string.quick_connect_error_start, listOf(e.message))
                 android.util.Log.i("AURA_QC", "initiate failed: ${e.message}")
                 return@launch
             }
             val code = res.code
             if (code.isNullOrBlank() || res.secret.isBlank()) {
                 busy = false
-                error = "The server returned no Quick Connect code."
+                error = UiText.Res(R.string.quick_connect_error_no_code)
                 android.util.Log.i("AURA_QC", "initiate returned no code/secret")
                 return@launch
             }
@@ -183,14 +187,14 @@ fun LoginScreen(
                         .onFailure { e ->
                             android.util.Log.i("AURA_QC", "token exchange failed: ${e.message}")
                             qcPanel = null
-                            error = "Quick Connect could not finish: ${e.message}"
+                            error = UiText.Res(R.string.quick_connect_error_finish, listOf(e.message))
                         }
                     return@launch
                 }
             }
             android.util.Log.i("AURA_QC", "timed out waiting for authorisation")
             qcPanel = null
-            error = "Quick Connect timed out. Try again."
+            error = UiText.Res(R.string.quick_connect_error_timeout)
         }
     }
 
@@ -229,8 +233,8 @@ fun LoginScreen(
                 .onSuccess { onSignedIn() }
                 .onFailure { e ->
                     error = when {
-                        e.message?.contains("401") == true -> "Wrong username or password."
-                        else -> "Could not reach the server. Check the URL: ${e.message}"
+                        e.message?.contains("401") == true -> UiText.Res(R.string.login_error_credentials)
+                        else -> UiText.Res(R.string.login_error_unreachable, listOf(e.message))
                     }
                 }
             busy = false
@@ -254,7 +258,7 @@ fun LoginScreen(
             )
             Spacer(Modifier.height(AuraSpacing.xs))
             Text(
-                text = "Your Jellyfin library, direct to your receiver",
+                text = stringResource(R.string.login_tagline),
                 fontSize = AuraTypography.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -322,7 +326,7 @@ fun LoginScreen(
                 LoginTextField(
                     value = username,
                     onValueChange = { username = it },
-                    placeholder = "Username",
+                    placeholder = stringResource(R.string.login_username),
                     imeAction = ImeAction.Next,
                     keepKeyboardOpen = keepKeyboardOpen,
                     modifier = Modifier.focusRequester(usernameFocus)
@@ -330,7 +334,7 @@ fun LoginScreen(
                 LoginTextField(
                     value = password,
                     onValueChange = { password = it },
-                    placeholder = "Password",
+                    placeholder = stringResource(R.string.login_password),
                     secure = true,
                     imeAction = ImeAction.Done,
                     keepKeyboardOpen = keepKeyboardOpen,
@@ -340,7 +344,7 @@ fun LoginScreen(
             Spacer(Modifier.height(AuraSpacing.lg))
 
             error?.let {
-                Text(text = it, color = AuraColors.ErrorText, fontSize = AuraTypography.bodySmall)
+                Text(text = it.resolve(), color = AuraColors.ErrorText, fontSize = AuraTypography.bodySmall)
                 Spacer(Modifier.height(AuraSpacing.sm))
             }
 
@@ -349,7 +353,7 @@ fun LoginScreen(
                 enabled = !busy && serverUrl.isNotBlank() && username.isNotBlank(),
                 modifier = Modifier.width(AuraSizes.loginFormWidth)
             ) {
-                Text(if (busy) "Signing in..." else "Sign in")
+                Text(stringResource(if (busy) R.string.login_signing_in else R.string.login_sign_in))
             }
             Spacer(Modifier.height(AuraSpacing.sm))
             // Sign in from a phone/computer: no password typed on the TV remote.
@@ -358,7 +362,7 @@ fun LoginScreen(
                 enabled = !busy && serverUrl.isNotBlank(),
                 modifier = Modifier.width(AuraSizes.loginFormWidth)
             ) {
-                Text("Sign in with a code")
+                Text(stringResource(R.string.login_with_code))
             }
         }
 
@@ -391,11 +395,10 @@ fun LoginScreen(
                         .padding(AuraSpacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Quick Connect", fontSize = AuraTypography.headline, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.quick_connect_title), fontSize = AuraTypography.headline, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(AuraSpacing.sm))
                     Text(
-                        "On your phone or computer, open Jellyfin, then Settings \u2192 " +
-                            "Quick Connect, and enter this code:",
+                        stringResource(R.string.quick_connect_instructions),
                         fontSize = AuraTypography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -414,7 +417,7 @@ fun LoginScreen(
                     )
                     Spacer(Modifier.height(AuraSpacing.xs))
                     Text(
-                        if (panel.demo) "Demo panel (debug build)" else "Waiting for approval\u2026",
+                        if (panel.demo) "Demo panel (debug build)" else stringResource(R.string.quick_connect_waiting),
                         fontSize = AuraTypography.label,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -422,7 +425,7 @@ fun LoginScreen(
                     Button(
                         onClick = { cancelQuickConnect() },
                         modifier = Modifier.focusRequester(cancelFocus)
-                    ) { Text("Cancel") }
+                    ) { Text(stringResource(R.string.action_cancel)) }
                 }
             }
         }

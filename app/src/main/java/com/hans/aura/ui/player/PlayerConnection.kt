@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import com.hans.aura.R
 import com.hans.aura.data.JellyfinClient
 import com.hans.aura.data.ResumePoints
 import com.hans.aura.model.Track
@@ -69,7 +70,8 @@ class PlayerConnection(
         jellyfin = jellyfin,
         sessionProvider = sessionProvider,
         registry = registry,
-        scope = scope
+        scope = scope,
+        toMediaItem = ::toMediaItem
     ) { block -> onMainThread(block) }
 
     private val sleep = SleepTimer(scope) {
@@ -599,8 +601,10 @@ class PlayerConnection(
 
         /** Atmos = DD+ with JOC object coding; only E-AC3 JOC survives as Atmos. */
         fun isAtmos(item: Track?): Boolean = item?.isAtmos == true
-
-        fun toMediaItem(item: Track, serverUrl: String): MediaItem =
-            com.hans.aura.player.controller.toMediaItem(item, serverUrl)
     }
+
+    internal fun toMediaItem(item: Track, serverUrl: String): MediaItem =
+        com.hans.aura.player.controller.toMediaItem(
+            item, serverUrl, unknownArtist = appContext.getString(R.string.unknown_artist)
+        )
 }

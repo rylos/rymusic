@@ -46,14 +46,14 @@ object ContextMenus {
         val actions = mutableListOf<ContextAction>()
         if (reorderable && index != currentIndex) {
             if (index > 0) {
-                actions.add(ContextAction("Move up", R.drawable.ic_arrow_upward) { player.moveInQueue(index, index - 1) })
-                actions.add(ContextAction("Move to top", R.drawable.ic_vertical_align_top) { player.moveInQueue(index, 0) })
+                actions.add(ContextAction("Move up", R.string.menu_move_up, R.drawable.ic_arrow_upward) { player.moveInQueue(index, index - 1) })
+                actions.add(ContextAction("Move to top", R.string.menu_move_to_top, R.drawable.ic_vertical_align_top) { player.moveInQueue(index, 0) })
             }
             if (index < size - 1) {
-                actions.add(ContextAction("Move down", R.drawable.ic_arrow_downward) { player.moveInQueue(index, index + 1) })
+                actions.add(ContextAction("Move down", R.string.menu_move_down, R.drawable.ic_arrow_downward) { player.moveInQueue(index, index + 1) })
             }
         }
-        actions.add(ContextAction("Remove from queue", R.drawable.ic_delete) { player.removeFromQueue(index) })
+        actions.add(ContextAction("Remove from queue", R.string.menu_remove_from_queue, R.drawable.ic_delete) { player.removeFromQueue(index) })
         return ContextMenuSpec(
             title = track.name,
             subtitle = track.artistNames.ifBlank { null },
@@ -94,17 +94,17 @@ object ContextMenus {
         // before an action runs.
         val invoker = ContextMenuHost.lastInvoker
         val actions = mutableListOf(
-            ContextAction("Add to playlist", R.drawable.ic_playlist_add) {
+            ContextAction("Add to playlist", R.string.menu_add_to_playlist, R.drawable.ic_playlist_add) {
                 // The picker replaces the menu: close it first or it keeps
                 // stealing key focus from the picker.
                 ContextMenuHost.current = null
                 ContextMenuHost.openPicker(listOf(track), invoker)
             },
-            ContextAction("Play next", R.drawable.ic_queue_play_next) { player.playNext(listOf(track)) },
-            ContextAction("Add to queue", R.drawable.ic_queue_music) { player.addToQueue(listOf(track)) },
+            ContextAction("Play next", R.string.menu_play_next, R.drawable.ic_queue_play_next) { player.playNext(listOf(track)) },
+            ContextAction("Add to queue", R.string.menu_add_to_queue, R.drawable.ic_queue_music) { player.addToQueue(listOf(track)) },
             // InstantMix from this track: GET /Items/{trackId}/InstantMix,
             // ~50 tracks replacing the queue (AURA_MIX breadcrumb in Mixes).
-            ContextAction("Start radio", R.drawable.ic_radio) {
+            ContextAction("Start radio", R.string.menu_start_radio, R.drawable.ic_radio) {
                 val userId = app.jellyfin.auth.session?.userId
                 if (userId == null) {
                     Log.w(TAG, "start radio skipped: no session")
@@ -124,11 +124,11 @@ object ContextMenus {
         // is reached for on a TV.
         playlistMove?.let { pm ->
             if (pm.index > 0) {
-                actions.add(0, ContextAction("Move to top", R.drawable.ic_vertical_align_top) { movePlaylistItem(app, scope, pm, 0) })
-                actions.add(1, ContextAction("Move up", R.drawable.ic_arrow_upward) { movePlaylistItem(app, scope, pm, pm.index - 1) })
+                actions.add(0, ContextAction("Move to top", R.string.menu_move_to_top, R.drawable.ic_vertical_align_top) { movePlaylistItem(app, scope, pm, 0) })
+                actions.add(1, ContextAction("Move up", R.string.menu_move_up, R.drawable.ic_arrow_upward) { movePlaylistItem(app, scope, pm, pm.index - 1) })
             }
             if (pm.index < pm.size - 1) {
-                actions.add(ContextAction("Move down", R.drawable.ic_arrow_downward) { movePlaylistItem(app, scope, pm, pm.index + 1) })
+                actions.add(ContextAction("Move down", R.string.menu_move_down, R.drawable.ic_arrow_downward) { movePlaylistItem(app, scope, pm, pm.index + 1) })
             }
         }
         val artistId = track.artists.firstOrNull()?.id
@@ -137,7 +137,7 @@ object ContextMenus {
         val albumId = track.albumId
         if (onOpenCollection != null && albumId != null) {
             actions.add(
-                ContextAction("View album", R.drawable.ic_album) {
+                ContextAction("View album", R.string.menu_view_album, R.drawable.ic_album) {
                     scope.launch {
                         runCatching { SourceQueries.item(albumId) }
                             .onSuccess { (it as? CollectionItem)?.let(onOpenCollection) }
@@ -147,7 +147,7 @@ object ContextMenus {
             )
         }
         onRemoveFromPlaylist?.let {
-            actions.add(ContextAction("Remove from playlist", R.drawable.ic_playlist_remove) { it() })
+            actions.add(ContextAction("Remove from playlist", R.string.menu_remove_from_playlist, R.drawable.ic_playlist_remove) { it() })
         }
         // Liked songs sit FIRST — above "Play next" and above the playlist
         // reorder rows (inserted after them so nothing can push it down).
@@ -168,13 +168,13 @@ object ContextMenus {
     ): ContextMenuSpec {
         val invoker = ContextMenuHost.lastInvoker
         val actions = mutableListOf(
-            ContextAction("Play next", R.drawable.ic_queue_play_next) {
+            ContextAction("Play next", R.string.menu_play_next, R.drawable.ic_queue_play_next) {
                 scope.launch { albumTracks(app, album)?.let { player.playNext(it) } }
             },
-            ContextAction("Add to queue", R.drawable.ic_queue_music) {
+            ContextAction("Add to queue", R.string.menu_add_to_queue, R.drawable.ic_queue_music) {
                 scope.launch { albumTracks(app, album)?.let { player.addToQueue(it) } }
             },
-            ContextAction("Add to playlist", R.drawable.ic_playlist_add) {
+            ContextAction("Add to playlist", R.string.menu_add_to_playlist, R.drawable.ic_playlist_add) {
                 scope.launch {
                     ContextMenuHost.current = null
                     val tracks = albumTracks(app, album)
@@ -201,7 +201,7 @@ object ContextMenus {
         onOpenArtist: ((Artist) -> Unit)?
     ): ContextAction? {
         if (artistId == null || onOpenArtist == null) return null
-        return ContextAction("View artist", R.drawable.ic_person) {
+        return ContextAction("View artist", R.string.menu_view_artist, R.drawable.ic_person) {
             scope.launch {
                 runCatching { SourceQueries.item(artistId) }
                     .onSuccess { (it as? Artist)?.let(onOpenArtist) }
@@ -223,6 +223,7 @@ object ContextMenus {
         val liked = com.hans.aura.data.Favorites.isFavorite(item)
         return ContextAction(
             if (liked) "Remove from favorites" else "Add to favorites",
+            if (liked) R.string.favorite_remove else R.string.favorite_add,
             if (liked) R.drawable.ic_favorite_fill1 else R.drawable.ic_favorite
         ) {
             scope.launch {

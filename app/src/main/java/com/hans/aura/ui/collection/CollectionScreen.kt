@@ -2,6 +2,7 @@
 
 package com.hans.aura.ui.collection
 
+import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,6 +45,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tv.material3.MaterialTheme
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.AuthStore
 import com.hans.aura.model.Album
 import com.hans.aura.model.Artist
@@ -58,6 +62,7 @@ import com.hans.aura.ui.common.MotionArtwork
 import com.hans.aura.ui.common.TrackRow
 import com.hans.aura.ui.common.artworkRequest
 import com.hans.aura.ui.common.requestFocusOnFrame
+import com.hans.aura.ui.common.resolve
 import com.hans.aura.ui.common.sharedArtwork
 import com.hans.aura.ui.nowplaying.AtmosBadge
 import com.hans.aura.ui.player.PlayerConnection
@@ -194,9 +199,9 @@ private fun CollectionContent(
                 }
                 androidx.tv.material3.Text(
                     when (shown) {
-                        is Playlist -> "Playlist"
-                        is Album -> shown.year?.toString() ?: "Album"
-                        is com.hans.aura.model.Genre -> "Album"
+                        is Playlist -> stringResource(R.string.kind_playlist)
+                        is Album -> shown.year?.toString() ?: stringResource(R.string.kind_album)
+                        is com.hans.aura.model.Genre -> stringResource(R.string.kind_album)
                     },
                     fontSize = 13.sp,
                     color = colors.primary
@@ -212,7 +217,7 @@ private fun CollectionContent(
                 Spacer(Modifier.height(AuraSpacing.xs))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.tv.material3.Text(
-                        subtitle(shown, tracks),
+                        subtitle(LocalResources.current, shown, tracks),
                         fontSize = 14.sp,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f, fill = false)
@@ -232,17 +237,17 @@ private fun CollectionContent(
                 ) {
                     ConnectedActions(buildList {
                         add(ConnectedAction(
-                            label = "Play",
+                            label = stringResource(R.string.action_play),
                             modifier = Modifier.focusRequester(playButtonFocus),
                             primary = true,
                             onClick = { tracks?.let { player.playQueue(it, 0, resume = false) } }
                         ))
                         add(ConnectedAction(
-                            label = "Shuffle",
+                            label = stringResource(R.string.action_shuffle),
                             onClick = { tracks?.let { player.playQueue(it.shuffled(), 0, resume = false) } }
                         ))
                         if (shown !is Playlist) {
-                            add(ConnectedAction(label = "Radio", onClick = {
+                            add(ConnectedAction(label = stringResource(R.string.action_radio), onClick = {
                                 scope.launch {
                                     Mixes.playMix(
                                         media = app.container.media,
@@ -257,7 +262,7 @@ private fun CollectionContent(
                     androidx.tv.material3.Button(
                         modifier = Modifier.focusProperties { right = contentFocus },
                         onClick = onBack
-                    ) { androidx.tv.material3.Text("Back") }
+                    ) { androidx.tv.material3.Text(stringResource(R.string.action_back)) }
                 }
             }
 
@@ -279,7 +284,7 @@ private fun CollectionContent(
                         horizontalArrangement = Arrangement.spacedBy(AuraSpacing.sm)
                     ) {
                         androidx.tv.material3.Text(
-                            inlineError,
+                            inlineError.resolve(),
                             color = colors.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f, fill = false)
@@ -290,7 +295,7 @@ private fun CollectionContent(
                         // Ordinary load errors keep their ErrorPane retry.
                         if (state.editInFlight) {
                             androidx.tv.material3.Button(onClick = { viewModel.retry() }) {
-                                androidx.tv.material3.Text("Retry")
+                                androidx.tv.material3.Text(stringResource(R.string.action_retry))
                             }
                         }
                     }
@@ -298,16 +303,16 @@ private fun CollectionContent(
 
                 when {
                     state.error != null && shownTracks == null -> ErrorPane(
-                        message = "Couldn't load from server",
-                        detail = state.error,
+                        message = stringResource(R.string.error_load),
+                        detail = state.error?.resolve(),
                         onRetry = { viewModel.retry() }
                     )
                     shownTracks == null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                        androidx.tv.material3.Text("Loading\u2026", color = colors.onSurfaceVariant)
+                        androidx.tv.material3.Text(stringResource(R.string.loading), color = colors.onSurfaceVariant)
                     }
                     shownTracks.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                         androidx.tv.material3.Text(
-                            if (atmosFiltered) "No Atmos tracks in this album" else "Empty",
+                            stringResource(if (atmosFiltered) R.string.collection_empty_atmos else R.string.collection_empty),
                             color = colors.onSurfaceVariant
                         )
                     }
@@ -424,7 +429,7 @@ private fun DiscHeader(number: Int, first: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         androidx.tv.material3.Text(
-            "Disc $number",
+            stringResource(R.string.collection_disc, number),
             style = MaterialTheme.typography.titleSmall,
             color = TextSecondary
         )
@@ -448,14 +453,13 @@ internal fun entryOccurrences(tracks: List<Track>): IntArray {
 internal fun trackRowFocusId(trackId: String, occurrence: Int): String =
     if (occurrence == 0) trackId else "$trackId#$occurrence"
 
-internal fun subtitle(collection: CollectionItem, tracks: List<Track>?): String {
-    val noun = if (collection is Playlist) "track" else "song"
+internal fun subtitle(resources: Resources, collection: CollectionItem, tracks: List<Track>?): String {
     val expected = (collection as? Album)?.childCount ?: (collection as? Playlist)?.childCount ?: 0
     val count = tracks?.size ?: expected
-    val kind = if (collection !is Playlist && expected > count) {
-        "$count of " + com.hans.aura.ui.common.countLabel(expected, noun)
-    } else {
-        com.hans.aura.ui.common.countLabel(count, noun)
+    val kind = when {
+        collection is Playlist -> resources.getQuantityString(R.plurals.track_count, count, count)
+        expected > count -> resources.getQuantityString(R.plurals.song_count_partial, expected, count, expected)
+        else -> resources.getQuantityString(R.plurals.song_count, count, count)
     }
     val artist = (collection as? Album)?.albumArtist?.let { " \u00B7 $it" } ?: ""
     return "$kind$artist"

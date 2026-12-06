@@ -5,16 +5,19 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import com.hans.aura.AuraApp
+import com.hans.aura.R
 import com.hans.aura.data.JellyfinItem
 import com.hans.aura.data.LibraryCache
 import com.hans.aura.data.MusicSource
 import com.hans.aura.data.MusicSources
 import com.hans.aura.data.PlaylistEditException
 import com.hans.aura.data.PlaylistEditOutcome
+import com.hans.aura.data.PlaylistEditRefused
 import com.hans.aura.data.Session
 import com.hans.aura.data.SourceQueries
 import com.hans.aura.model.Playlist
 import com.hans.aura.ui.collection.CollectionViewModel
+import com.hans.aura.ui.common.UiText
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -241,9 +244,10 @@ class PlaylistEntryRefreshTest {
         withTimeout(5_000) { viewModel.state.first { it.editError != null && !it.editInFlight } }
         assertEquals("a definite failure must not publish a reload", readsBefore, fake.playlistReads.get())
         assertEquals(listOf("A", "B"), viewModel.state.value.tracks!!.map { it.id })
-        assertTrue(
+        assertEquals(
             "the definitive failure stays visible",
-            viewModel.state.value.editError!!.startsWith("Couldn't remove from playlist")
+            UiText.Res(R.string.collection_remove_failed, listOf("timeout during the pre-write read")),
+            viewModel.state.value.editError
         )
         assertFalse(app.container.mutations.playlistEditPending(PLAYLIST))
         store.clear()
@@ -285,6 +289,28 @@ class PlaylistEntryRefreshTest {
             )
             secondStore.clear()
         }
+
+    @Test
+    fun `a removal Aura refused is explained by its reason, not the exception text`() = runBlocking {
+        val fake = PlaylistFakeSource(originalSource, PLAYLIST, listOf("A", "B"))
+        MusicSources.install(fake)
+        val store = ViewModelStore()
+        val viewModel = newViewModel(store)
+        withTimeout(5_000) { viewModel.state.first { it.tracks != null } }
+
+        fake.removalFailure = PlaylistEditException(
+            PlaylistEditOutcome.FAILED,
+            PlaylistEditRefused(PlaylistEditRefused.Reason.ENTRY_GONE, "log text")
+        )
+        viewModel.removeFromPlaylist("A", 0)
+
+        withTimeout(5_000) { viewModel.state.first { it.editError != null && !it.editInFlight } }
+        assertEquals(
+            UiText.Res(R.string.collection_remove_failed_entry_gone),
+            viewModel.state.value.editError
+        )
+        store.clear()
+    }
 
     @Test
     fun `a failed reconciliation keeps removal disabled until retry succeeds`() = runBlocking {
@@ -361,7 +387,7 @@ class PlaylistEntryRefreshTest {
         // A menu opened before the edit started can still invoke the action;
         // it must be refused, not resolved against the pre-edit ordinal.
         viewModel.removeFromPlaylist("B", 0)
-        assertEquals("Playlist is still updating", viewModel.state.value.editError)
+        assertEquals(UiText.Res(R.string.collection_edit_pending), viewModel.state.value.editError)
         assertEquals("the refused call must not start a second write", 1, fake.removals.size)
 
         removalGate.countDown()

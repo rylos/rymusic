@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import com.hans.aura.R
@@ -37,7 +38,7 @@ internal fun PlayingEqualizerIndicator(
     if (!isPlaying) {
         Icon(
             painter = painterResource(R.drawable.ic_play_arrow),
-            contentDescription = "Paused",
+            contentDescription = stringResource(R.string.playback_paused),
             tint = TextSecondary,
             modifier = modifier.size(16.dp)
         )

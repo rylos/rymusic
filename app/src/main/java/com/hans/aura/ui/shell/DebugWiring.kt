@@ -88,13 +88,13 @@ internal fun DebugWiring(
                     }
                     android.util.Log.d(
                         "AURA_MENU",
-                        "open \"${spec.title}\" actions=${spec.actions.map { it.label }}"
+                        "open \"${spec.title}\" actions=${spec.actions.map { it.name }}"
                     )
                     ContextMenuHost.open(spec)
                     if (link.menuAction >= 0) {
                         kotlinx.coroutines.delay(500)
                         val action = spec.actions.getOrNull(link.menuAction)
-                        android.util.Log.d("AURA_MENU", "select[" + link.menuAction + "]=" + (action?.label ?: "OUT OF RANGE"))
+                        android.util.Log.d("AURA_MENU", "select[" + link.menuAction + "]=" + (action?.name ?: "OUT OF RANGE"))
                         action?.onSelect?.invoke()
                         kotlinx.coroutines.delay(2000)
                         android.util.Log.d(

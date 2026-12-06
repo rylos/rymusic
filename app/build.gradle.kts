@@ -69,6 +69,12 @@ android {
         }
     }
 
+    // Lists the translated languages for Android 13+'s per-app language setting.
+    // The default language is declared in src/main/res/resources.properties.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     // JVM unit tests: Robolectric needs the merged resources, and the Android
     // framework stubs (Log, Build, Settings) must return defaults instead of
     // throwing on a plain JVM.
@@ -84,6 +90,12 @@ android {
         baseline = file("lint-baseline.xml")
         abortOnError = true
         checkReleaseBuilds = false
+        // A string missing from a translation, or left behind in one, fails the build,
+        // and so do plurals or format arguments that do not match the English ones.
+        error += listOf(
+            "MissingTranslation", "ExtraTranslation", "MissingQuantity",
+            "StringFormatCount", "StringFormatMatches", "HardcodedText"
+        )
     }
 }
 

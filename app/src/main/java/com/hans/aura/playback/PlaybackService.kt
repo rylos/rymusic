@@ -16,6 +16,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.hans.aura.AuraApp
 import com.hans.aura.BuildConfig
+import com.hans.aura.R
 import com.hans.aura.data.APP_NAME
 import com.hans.aura.data.AuthStore
 import com.hans.aura.data.ResumePoints
@@ -169,7 +170,7 @@ class PlaybackService : MediaSessionService() {
             .setMediaMetadata(
                 androidx.media3.common.MediaMetadata.Builder()
                     .setTitle(item.name)
-                    .setArtist(item.artistNames.ifBlank { "Unknown artist" })
+                    .setArtist(item.artistNames.ifBlank { getString(R.string.unknown_artist) })
                     .build()
             )
             .build()

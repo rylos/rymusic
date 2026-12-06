@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <searchable xmlns:android="http://schemas.android.com/apk/res/android"
     android:label="@string/app_name"
-    android:hint="Search Aura music"
+    android:hint="@string/searchable_hint"
     android:includeInGlobalSearch="true"
-    android:searchSettingsDescription="Artists, albums, and tracks in Aura"
+    android:searchSettingsDescription="@string/searchable_description"
     android:searchSuggestAuthority="com.hans.aura.search"
     android:searchSuggestIntentAction="android.intent.action.VIEW"
     android:searchSuggestIntentData="content://com.hans.aura.search/item"

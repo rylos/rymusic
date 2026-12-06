@@ -175,6 +175,9 @@ class QueueRegistry {
  * playback service's DataSource factory adds the Authorization header to every
  * request, so a server switch or re-sign-in is picked up automatically.
  *
+ * [unknownArtist] is the localized stand-in the system media controls show for
+ * a track without artists.
+ *
  * [source] is defaulted because media items are also built from the top-level
  * queue helpers, which have no container scope; the fallback covers the window
  * before [MusicSources] is installed (JVM tests).
@@ -182,6 +185,7 @@ class QueueRegistry {
 fun toMediaItem(
     item: Track,
     serverUrl: String,
+    unknownArtist: String,
     source: MusicSource? = MusicSources.current
 ): MediaItem {
     val container = item.container
@@ -193,7 +197,7 @@ fun toMediaItem(
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(item.name)
-                .setArtist(item.artistNames.ifBlank { "Unknown artist" })
+                .setArtist(item.artistNames.ifBlank { unknownArtist })
                 .setAlbumTitle(item.album)
                 .build()
         )

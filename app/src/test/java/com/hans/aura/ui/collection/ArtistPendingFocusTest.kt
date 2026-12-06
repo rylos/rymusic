@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.hans.aura.data.JellyfinItem
 import com.hans.aura.ui.common.InitialFocusOnPush
+import com.hans.aura.ui.common.UiText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +48,7 @@ class ArtistPendingFocusTest {
             albums = if (atmos) listOf(album) else emptyList(),
             similar = emptyList(), topTracks = if (atmos || terminal) emptyList() else null,
             contentLoading = !(atmos || terminal),
-            error = if (error) "failed" else null,
+            error = if (error) UiText.Raw("failed") else null,
             atmosView = atmos
         ))
         val outside = FocusRequester()
