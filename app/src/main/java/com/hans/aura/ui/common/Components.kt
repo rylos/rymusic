@@ -78,6 +78,8 @@ fun ArtworkCard(
     serverUrl: String,
     size: Dp,
     badge: String? = null,
+    // Drawn in place of the initial when the item has no artwork of its own.
+    placeholder: (@Composable () -> Unit)? = null,
     focusKeeper: FocusKeeper? = null,
     onFocused: ((String) -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
@@ -203,7 +205,7 @@ fun ArtworkCard(
                 }
             } else {
                 Box(Modifier.fillMaxSize().background(SurfaceHigh), Alignment.Center) {
-                    androidx.tv.material3.Text(
+                    placeholder?.invoke() ?: androidx.tv.material3.Text(
                         item.name.take(1).uppercase(),
                         fontSize = AuraTypography.display,
                         color = TextSecondary
