@@ -86,6 +86,12 @@ internal sealed interface Screen : NavKey {
         override val meta = ScreenMeta.GENRE
     }
 
+    /** Rule editor; a blank [id] starts a new smart playlist. */
+    @Serializable
+    data class SmartPlaylistEditor(val id: String = "") : Screen {
+        override val meta = ScreenMeta.SMART_EDITOR
+    }
+
     @Serializable
     data class Collection(
         val id: String,
@@ -181,6 +187,7 @@ internal enum class ScreenMeta(
     QUEUE("queue", "queue", "queue", "queue"),
     GENRES("genres", "albums", debugAlias = "genres"),
     GENRE("genre", "albums"),
+    SMART_EDITOR("smartedit", "playlists"),
     COLLECTION("col", "collection", "collection", takesItem = true),
     ARTIST("artist", "artist", "artist", takesItem = true);
 }
@@ -211,6 +218,7 @@ internal object NavSpec {
      */
     fun key(screen: Screen): String = when (screen) {
         is Screen.Genre -> "${screen.meta.keyPrefix}:${screen.name}"
+        is Screen.SmartPlaylistEditor -> "${screen.meta.keyPrefix}:${screen.id}"
         is Screen.Collection -> "${screen.meta.keyPrefix}:${screen.item.id}"
         is Screen.Artist -> "${screen.meta.keyPrefix}:${screen.item.id}"
         else -> screen.meta.keyPrefix

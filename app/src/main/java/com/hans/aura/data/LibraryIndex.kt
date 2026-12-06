@@ -252,6 +252,31 @@ class LibraryIndex(
         entries.map { tracks.getValue(it.itemId).copy(playlistItemId = it.playlistItemId) }
     }
 
+    /** Tracks a smart playlist selects now; Random is drawn anew on every call. */
+    suspend fun smartTracks(rules: SmartRules): List<JellyfinItem>? = read { scope ->
+        val (where, args) = rules.toSql(now())
+        hydrate(dao.selectPks(SimpleSQLiteQuery(
+            "SELECT pk FROM index_items WHERE scopeId = ? AND kind = 'Audio' AND ($where) " +
+                "ORDER BY ${rules.sort.order} LIMIT ?",
+            arrayOf(scope.id, *args.toTypedArray(), rules.limit)
+        )))
+    }
+
+    /** How many tracks match, before the playlist's own limit. */
+    suspend fun smartMatches(rules: SmartRules): Int? = read { scope ->
+        val (where, args) = rules.toSql(now())
+        dao.selectCount(SimpleSQLiteQuery(
+            "SELECT COUNT(*) FROM index_items WHERE scopeId = ? AND kind = 'Audio' AND ($where)",
+            arrayOf(scope.id, *args.toTypedArray())
+        ))
+    }
+
+    suspend fun genreNames(): List<String>? = read { scope ->
+        dao.trackGenres(scope.id).map { it.name }.sortedBy(::cleanValue)
+    }
+
+    suspend fun artistNames(): List<String>? = read { scope -> dao.trackArtistNames(scope.id) }
+
     internal class Filter(val scopeId: Long) {
         val sql = StringBuilder()
         val args = mutableListOf<Any>()

@@ -64,6 +64,7 @@ import com.hans.aura.ui.player.PlayerConnection
 import com.hans.aura.ui.queue.QueueScreen
 import com.hans.aura.ui.search.SearchScreen
 import com.hans.aura.ui.settings.SettingsScreen
+import com.hans.aura.ui.smart.SmartPlaylistEditorScreen
 import com.hans.aura.ui.shell.DebugWiring
 import com.hans.aura.ui.shell.MirrorWiring
 import com.hans.aura.ui.shell.NavigationRailLayout
@@ -447,6 +448,7 @@ private fun DestinationHost(
             onOpenCollection = actions::onOpenCollection,
             onOpenArtist = actions::onOpenArtist,
             onSwitchCategory = actions::onSwitchLibraryCategory,
+            onEditSmartPlaylist = actions::onEditSmartPlaylist,
             likedOnly = top == Screen.Liked
         )
 
@@ -515,7 +517,15 @@ private fun DestinationHost(
             onBack = actions::onBack,
             focusTick = focusTick,
             initialFocus = pendingFocus,
-            onOpenArtist = actions::onOpenArtist
+            onOpenArtist = actions::onOpenArtist,
+            onEditSmartPlaylist = actions::onEditSmartPlaylist
+        )
+
+        is Screen.SmartPlaylistEditor -> SmartPlaylistEditorScreen(
+            app = app,
+            playlistId = top.id,
+            onBack = actions::onBack,
+            initialFocus = pendingFocus
         )
 
         is Screen.Artist -> ArtistScreen(

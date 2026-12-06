@@ -44,7 +44,8 @@ class MediaRepository(
      */
     private val playlistWrites: PlaylistWrites = PlaylistWrites(),
     /** Local copy of the library; null or not ready means every query goes to the server. */
-    private val index: LibraryIndex? = null
+    private val index: LibraryIndex? = null,
+    private val smartPlaylists: SmartPlaylists? = null
 ) {
     private val _playlistRevisions = MutableStateFlow<Map<String, Long>>(emptyMap())
     internal val playlistRevisions = _playlistRevisions.asStateFlow()
@@ -164,6 +165,13 @@ class MediaRepository(
         LibraryCache.put(prefix, items)
     }
 
+    /** Smart playlists exist only here: their ids must never reach the server. */
+    private suspend fun smartTracks(id: String): List<JellyfinItem> {
+        val playlist = smartPlaylists?.find(id) ?: throw SmartPlaylistUnavailableException("Smart playlist not found")
+        return index()?.smartTracks(playlist.rules)
+            ?: throw SmartPlaylistUnavailableException("The library index is not ready")
+    }
+
     /**
      * Runs a browse query through [LibraryFilter] (hidden libraries excluded)
      * and caches it under [cachePrefix] when one is given.
@@ -174,6 +182,9 @@ class MediaRepository(
     ): ItemsResponse = withContext(Dispatchers.IO) {
         MusicSources.current?.takeIf { it.id != "jellyfin" }?.let { return@withContext it.browse(query, cachePrefix) }
         val uid = userId() ?: return@withContext ItemsResponse()
+        if (query.parentId != null && SmartPlaylists.isSmart(query.parentId)) {
+            return@withContext smartTracks(query.parentId).let { ItemsResponse(it, it.size) }
+        }
         val result = index()?.browse(query) ?: LibraryFilter.queryItems(api(), uid, query)
         if (cachePrefix != null && result.items.isNotEmpty()) {
             LibraryCache.put(cachePrefix, result.items)
@@ -215,6 +226,9 @@ class MediaRepository(
     internal suspend fun rawItem(itemId: String): JellyfinItem? = withContext(Dispatchers.IO) {
         MusicSources.current?.takeIf { it.id != "jellyfin" }?.let { return@withContext it.item(itemId) }
         val uid = userId() ?: return@withContext null
+        if (SmartPlaylists.isSmart(itemId)) {
+            return@withContext smartPlaylists?.find(itemId)?.let { JellyfinItem(id = it.id, name = it.name, type = "Playlist") }
+        }
         runCatching { api().getItem(itemId = itemId, userId = uid) }.getOrNull()
     }
 
@@ -591,6 +605,7 @@ class MediaRepository(
 
     internal suspend fun rawPlaylistItems(playlistId: String): List<JellyfinItem> = withContext(Dispatchers.IO) {
         val uid = checkNotNull(userId()) { "Not signed in" }
+        if (SmartPlaylists.isSmart(playlistId)) return@withContext smartTracks(playlistId)
         index()?.playlistItems(playlistId) ?: api().getPlaylistItems(playlistId, uid).items
     }
 

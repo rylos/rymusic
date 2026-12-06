@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.hans.aura.AuraApp
 import com.hans.aura.data.PlaylistEditException
 import com.hans.aura.data.PlaylistEditOutcome
+import com.hans.aura.data.SmartPlaylists
 import com.hans.aura.data.SourceQueries
 import com.hans.aura.model.Album
 import com.hans.aura.model.CollectionItem
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,6 +57,7 @@ class CollectionViewModel(
 ) : ViewModel() {
 
     private val itemId = collection.id
+    private val smart = SmartPlaylists.isSmart(itemId)
     private val _state = MutableStateFlow(CollectionUiState())
     val state: StateFlow<CollectionUiState> = _state.asStateFlow()
     private var loadJob: Job? = null
@@ -64,6 +67,7 @@ class CollectionViewModel(
         // reopened while an earlier edit is still in flight must catch that
         // edit's completion even if it lands right after this point.
         if (collection is Playlist) observePlaylistChanges()
+        if (smart) observeRules()
         viewModelScope.launch {
             val pendingEdit = collection is Playlist &&
                 app.container.mutations.playlistEditPending(itemId)
@@ -71,7 +75,7 @@ class CollectionViewModel(
             // list (eviction happens only after the server applied it).
             // Seeding it would let the user act on rows that no longer map to
             // the server list, so show Loading and force a fetch instead.
-            val cached = if (pendingEdit) {
+            val cached = if (pendingEdit || smart) {
                 null
             } else {
                 SourceQueries.cachedTracks(DetailPresenter.collectionCacheKey(itemId))
@@ -186,6 +190,21 @@ class CollectionViewModel(
                         }
                     }
                 }
+        }
+    }
+
+    /** New rules apply at once; an index that just got ready fills a screen that was waiting for it. */
+    private fun observeRules() {
+        viewModelScope.launch {
+            app.container.smartPlaylists.revision.drop(1).collect {
+                if (app.container.smartPlaylists.find(itemId) != null) load(force = true)
+            }
+        }
+        viewModelScope.launch {
+            // Only while there is nothing to show: a load would cancel the one new rules started.
+            app.container.media.libraryRevisions.drop(1).collect {
+                if (_state.value.tracks == null) load(force = true)
+            }
         }
     }
 

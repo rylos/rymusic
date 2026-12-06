@@ -185,7 +185,8 @@ fun ContextMenuOverlay(spec: ContextMenuSpec, onDismiss: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) {
+    // Keyed: an action may open a follow-up menu before this overlay leaves composition.
+    LaunchedEffect(spec) {
         firstFocus.requestFocusOnFrame()
     }
 

@@ -211,7 +211,8 @@ object SourceQueries {
                 limit = 500
             )).items
         }
-        cache("col:${collection.id}", raw)
+        // A smart playlist is evaluated on every open.
+        if (!SmartPlaylists.isSmart(collection.id)) cache("col:${collection.id}", raw)
         return raw.toTracks()
     }
 

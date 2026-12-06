@@ -188,25 +188,7 @@ fun ArtworkCard(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    badge?.let { label ->
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(AuraSpacing.xxs)
-                                .background(
-                                    colors.tertiaryContainer,
-                                    AuraShapes.badge
-                                )
-                                .padding(horizontal = AuraSpacing.xxs, vertical = 2.dp)
-                        ) {
-                            androidx.tv.material3.Text(
-                                label,
-                                color = colors.onTertiaryContainer,
-                                fontSize = AuraTypography.caption,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    badge?.let { ArtworkBadge(it, Modifier.align(Alignment.BottomEnd)) }
                     // Liked albums: heart badge on the cover, ONLY when liked.
                     // Drawing the hollow heart on every unfavourited cover put a
                     // grey glyph over the artwork of the whole grid (user-reported);
@@ -226,6 +208,7 @@ fun ArtworkCard(
                         fontSize = AuraTypography.display,
                         color = TextSecondary
                     )
+                    badge?.let { ArtworkBadge(it, Modifier.align(Alignment.BottomEnd)) }
                 }
             }
         }
@@ -246,6 +229,24 @@ fun ArtworkCard(
             overflow = TextOverflow.Ellipsis,
             textAlign = if (circular) TextAlign.Center else TextAlign.Start,
             modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun ArtworkBadge(label: String, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .padding(AuraSpacing.xxs)
+            .background(colors.tertiaryContainer, AuraShapes.badge)
+            .padding(horizontal = AuraSpacing.xxs, vertical = 2.dp)
+    ) {
+        androidx.tv.material3.Text(
+            label,
+            color = colors.onTertiaryContainer,
+            fontSize = AuraTypography.caption,
+            fontWeight = FontWeight.Bold
         )
     }
 }

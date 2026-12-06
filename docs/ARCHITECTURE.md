@@ -427,6 +427,17 @@ reset or a replaced cover made elsewhere can take until the next full pass; sear
 look at `OriginalTitle` or ask server search plugins; "Most played" treats never-played items
 as one group; Random is drawn once per browse, so its pages never repeat or miss an item.
 
+### Smart playlists
+
+`SmartPlaylists` stores rule definitions as JSON in `Prefs`, per server + user. They are user
+data, not cache: sign-out, profile switch and a library refresh keep them. Until the first
+change a profile has four ready-made ones. Tracks are never stored; `LibraryIndex.smartTracks`
+turns the rules into SQL on every open, so the index must be on and synced.
+
+They surface as a `Playlist` whose id starts with `smart:`. `MediaRepository` answers for those
+ids (item, rows, browse by parent) and never sends one to the server, so the detail screen,
+menus and playback need no second path. They are not offered as "Add to playlist" targets.
+
 Large lists use 60-item pages, mapping Jellyfin's `TotalRecordCount` to the domain
 `MediaPage.total`. `PagedLibrary` holds browse state in-process.
 

@@ -242,6 +242,16 @@ object Prefs {
         set(value) {
             p()?.edit()?.putBoolean(KEY_LIBRARY_INDEX, value)?.apply()
         }
+
+    // ---- Smart playlists -----------------------------------------------------
+    private const val KEY_SMART_PLAYLISTS = "smart_playlists:"
+
+    /** Stored definitions (JSON) of one server + user; null until the first change. */
+    fun smartPlaylists(owner: String): String? = p()?.getString(KEY_SMART_PLAYLISTS + owner, null)
+
+    fun setSmartPlaylists(owner: String, json: String) {
+        p()?.edit()?.putString(KEY_SMART_PLAYLISTS + owner, json)?.apply()
+    }
 }
 
 /**

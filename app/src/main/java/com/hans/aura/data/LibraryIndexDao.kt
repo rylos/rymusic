@@ -204,6 +204,10 @@ interface LibraryIndexDao {
         "JOIN index_items i ON i.pk = g.itemPk WHERE i.scopeId = :scopeId AND i.kind = 'Audio' GROUP BY g.name")
     fun trackGenres(scopeId: Long): List<IndexGenreArt>
 
+    @Query("SELECT MIN(a.name) FROM index_artists a JOIN index_items i ON i.pk = a.itemPk " +
+        "WHERE i.scopeId = :scopeId AND i.kind = 'Audio' AND a.cleanName != '' GROUP BY a.cleanName ORDER BY a.cleanName")
+    fun trackArtistNames(scopeId: Long): List<String>
+
     // ---- Sync -----------------------------------------------------------------
     @Query("SELECT i.*, p.json FROM index_items i JOIN index_payloads p ON p.itemPk = i.pk " +
         "WHERE i.scopeId = :scopeId AND i.id IN (:ids)")
