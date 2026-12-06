@@ -171,7 +171,9 @@ class PlaybackRemote(
         val data = obj["Data"] as? JsonObject
 
         when (type) {
-            "KeepAlive" -> ws?.send(buildJsonObject { put("MessageType", "KeepAlive") }.toString())
+            // The server's answer to our own KeepAlive. It answers every one, so
+            // replying here would bounce the message back and forth forever.
+            "KeepAlive" -> Unit
 
             "Play" -> {
                 // Server sends {ItemIds: [...], PlayCommand: "PlayNow"|"PlayNext"|"PlayLast"}
