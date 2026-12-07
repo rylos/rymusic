@@ -59,6 +59,8 @@ Report correctness bugs before style issues.
 - `PausedAudioOutput`: after a passthrough pause, the resume path has to prepare again
   from `STATE_IDLE`.
 - `AutoplayPolicy` must not check `playWhenReady`.
+- The screensaver (`ui/screensaver/`) reads `AppContainer.player`. Flag a `PlayerConnection`
+  constructed there: connecting starts the playback service.
 - `playQueue(...)` is the only entry point for starting a queue. Queue mutations run
   on main and keep `QueueRegistry` in sync.
 

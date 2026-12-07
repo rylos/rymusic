@@ -39,6 +39,9 @@ enum class AuraTag(val tag: String) {
     /** Local library index: sync runs and fallbacks to the server. */
     INDEX("AURA_INDEX"),
 
+    /** The screensaver: the system's dream and the one inside the app. */
+    DREAM("AURA_DREAM"),
+
     /** Jellyfin remote-control websocket (PlaybackRemote). */
     REMOTE("AuraRemote"),
 

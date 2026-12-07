@@ -340,6 +340,33 @@ object Prefs {
     fun keepUnreadableSmartPlaylists(owner: String, json: String) {
         p()?.edit()?.putString(KEY_SMART_PLAYLISTS_UNREADABLE + owner, json)?.apply()
     }
+
+    // ---- Screensaver -------------------------------------------------------
+    private const val KEY_SCREENSAVER = "screensaver_content"
+    private const val KEY_SCREENSAVER_IN_APP = "screensaver_in_app"
+
+    /** Settings > Screensaver. An unknown stored id reads as the cover. */
+    var screensaverContent: ScreensaverContent
+        get() = p()?.getString(KEY_SCREENSAVER, null)
+            .let { id -> ScreensaverContent.entries.firstOrNull { it.id == id } }
+            ?: ScreensaverContent.COVER
+        set(value) {
+            p()?.edit()?.putString(KEY_SCREENSAVER, value.id)?.apply()
+        }
+
+    /** Show the screensaver over Aura itself while music plays. Off by default. */
+    var screensaverInApp: Boolean
+        get() = p()?.getBoolean(KEY_SCREENSAVER_IN_APP, false) ?: false
+        set(value) {
+            p()?.edit()?.putBoolean(KEY_SCREENSAVER_IN_APP, value)?.apply()
+        }
+}
+
+/** What the screensaver shows while music plays. [id] is the stored value. */
+enum class ScreensaverContent(val id: String) {
+    COVER("cover"),
+    LYRICS("lyrics"),
+    VISUALIZER("visualizer")
 }
 
 /** What Now Playing draws along with the music. [id] is the stored value. */

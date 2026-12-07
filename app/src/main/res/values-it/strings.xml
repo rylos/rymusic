@@ -477,4 +477,15 @@
         <item quantity="many">%1$d brani trovati</item>
         <item quantity="other">%1$d brani trovati</item>
     </plurals>
+
+    <string name="screensaver_title">Salvaschermo</string>
+    <string name="screensaver_hint">Seleziona Aura nelle impostazioni del salvaschermo della TV per vedere la tua musica quando la TV è inattiva. Se non c\'è nulla in riproduzione compare un orologio.</string>
+    <string name="screensaver_cover">Copertina</string>
+    <string name="screensaver_lyrics">Testo</string>
+    <string name="screensaver_visualizer">Visualizzatore</string>
+    <string name="screensaver_cover_description">La copertina con titolo e artista.</string>
+    <string name="screensaver_lyrics_description">Il testo a tempo con la musica. Per i brani senza testo sincronizzato compare la copertina.</string>
+    <string name="screensaver_visualizer_description">Barre o onde a tutto schermo: lo stile scelto in Visualizzatore, altrimenti le onde. Con l\'audio Dolby e DTS inviato direttamente al ricevitore compare la copertina.</string>
+    <string name="screensaver_in_app">Anche dentro Aura</string>
+    <string name="screensaver_in_app_description">Durante la riproduzione Aura impedisce l\'avvio del salvaschermo della TV. Attiva questa opzione per mostrare quello di Aura dopo 5 minuti senza usare il telecomando.</string>
 </resources>
