@@ -106,7 +106,7 @@ internal fun LibraryScreen(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(refreshKey) { viewModel.onRefreshKey(refreshKey) }
-    LaunchedEffect(viewModel) { viewModel.refreshLikedIfEvicted() }
+    LaunchedEffect(viewModel) { viewModel.refreshIfEvicted() }
 
     fun trackMenu(track: Track, onRemove: (() -> Unit)? = null) =
         com.hans.aura.ui.common.ContextMenuHost.open(
@@ -402,10 +402,10 @@ internal fun LibraryScreen(
                             onLongPress = if (kind != "Artists") {
                                 (item as? CollectionItem)?.let { collection -> { albumMenu(collection) } }
                             } else null,
-                            favorite = if (kind == "Albums") {
+                            favorite = if (kind != "Artists") {
                                 com.hans.aura.data.Favorites.isFavorite(item)
                             } else null,
-                            onToggleFavorite = if (kind == "Albums") {
+                            onToggleFavorite = if (kind != "Artists") {
                                 {
                                     scope.launch {
                                         app.container.media.toggleFavorite(item)

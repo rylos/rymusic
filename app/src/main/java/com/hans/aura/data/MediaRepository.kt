@@ -439,9 +439,12 @@ class MediaRepository(
                 includeItemTypes = "Audio", recursive = true,
                 sortBy = sortBy, sortOrder = order, limit = limit, startIndex = offset
             ))
+            // Favorites first, each group in the chosen order.
             kind == "Playlists" -> rawBrowse(LibraryFilter.ItemsQuery(
                 includeItemTypes = "Playlist", recursive = true,
-                sortBy = sortBy, sortOrder = order, limit = limit, startIndex = offset
+                sortBy = if (sortBy == "Random") sortBy else "IsFavoriteOrLiked,$sortBy",
+                sortOrder = if (sortBy == "Random") order else "Descending,$order",
+                limit = limit, startIndex = offset
             ))
             else -> throw IllegalArgumentException("Unknown kind $kind")
         }
