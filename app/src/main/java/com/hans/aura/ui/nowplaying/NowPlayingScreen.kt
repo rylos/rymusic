@@ -77,6 +77,7 @@ import com.hans.aura.ui.common.requestFocusOnFrame
 import com.hans.aura.ui.common.sharedArtwork
 import com.hans.aura.ui.common.url
 import com.hans.aura.ui.player.PlayerConnection
+import com.hans.aura.ui.screensaver.LocalIdleScreensaver
 import com.hans.aura.ui.theme.AuraDynamicTheme
 import com.hans.aura.ui.theme.artworkWash
 import com.hans.aura.ui.theme.AuraMotion
@@ -254,6 +255,15 @@ private fun NowPlayingContent(
             android.util.Log.d("AURA_NP", "ambient=on")
         }
     }
+    // Keeps the in-app screensaver off the words while they are being read.
+    var lyricsViewHasLyrics by remember(currentItem?.id) { mutableStateOf(false) }
+    val screensaver = LocalIdleScreensaver.current
+    val lyricsOnScreen = if (showLyrics) lyricsViewHasLyrics else ambientHidden && ambientHasLyrics == true
+    LaunchedEffect(screensaver, lyricsOnScreen) { screensaver?.lyricsOnScreen = lyricsOnScreen }
+    DisposableEffect(screensaver) {
+        onDispose { screensaver?.lyricsOnScreen = false }
+    }
+
     val hudAlpha by animateFloatAsState(
         targetValue = if (ambientHidden) 0f else 1f,
         animationSpec = AuraMotion.scheme.defaultEffectsSpec(),
@@ -376,7 +386,8 @@ private fun NowPlayingContent(
                                 LyricsPane(
                                     app,
                                     player,
-                                    onUserInteraction = { controlsVisible = true }
+                                    onUserInteraction = { controlsVisible = true },
+                                    onAvailability = { lyricsViewHasLyrics = it }
                                 )
                             }
                             // Album art + song details, bottom-left, ALWAYS visible —

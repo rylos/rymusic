@@ -15,8 +15,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,6 +28,7 @@ import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.hans.aura.AuraApp
 import com.hans.aura.data.Prefs
+import com.hans.aura.data.ScreensaverContent
 import com.hans.aura.remote.MirrorServer
 import com.hans.aura.ui.player.PlayerConnection
 import com.hans.aura.ui.theme.AuraMotion
@@ -54,6 +57,9 @@ class IdleScreensaver {
     /** True once nothing of the app shows through any more. */
     internal val covering: Boolean
         get() = visibility.targetState && visibility.currentState && visibility.isIdle
+
+    /** Now Playing has the words of the current track up: somebody may be reading them. */
+    var lyricsOnScreen by mutableStateOf(false)
 
     private var inputs by mutableIntStateOf(0)
     private var dismissKey = KeyEvent.KEYCODE_UNKNOWN
@@ -94,7 +100,8 @@ class IdleScreensaver {
     /**
      * Shows the screensaver after [IDLE_MS] without a key, as soon as music plays.
      * Navigation from a paired remote counts as use, and a pairing request needs
-     * the screen. Hides it again when cancelled.
+     * the screen. Lyrics stay uncovered, also when a track that has them starts
+     * underneath, unless the screensaver shows lyrics itself. Hides it again when cancelled.
      */
     internal suspend fun watch(isPlaying: Flow<Boolean>, destination: () -> Any?) {
         try {
@@ -103,8 +110,17 @@ class IdleScreensaver {
                     show(false)
                     if (!Prefs.screensaverInApp || pairing != null) return@collectLatest
                     delay(IDLE_MS)
-                    isPlaying.first { it }
-                    show(true)
+                    var wait = 0L
+                    snapshotFlow { lyricsOnScreen }.collectLatest { lyrics ->
+                        if (lyrics && Prefs.screensaverContent != ScreensaverContent.LYRICS) {
+                            show(false)
+                            wait = LYRICS_GAP_MS
+                        } else {
+                            delay(wait)
+                            isPlaying.first { it }
+                            show(true)
+                        }
+                    }
                 }
         } finally {
             show(false)
@@ -119,8 +135,14 @@ class IdleScreensaver {
 
     internal companion object {
         const val IDLE_MS = 5 * 60_000L
+
+        /** The next track's lyrics may take this long to load, online lookup included. */
+        const val LYRICS_GAP_MS = 20_000L
     }
 }
+
+/** The screensaver over the current screen, for screens that must tell it something. */
+internal val LocalIdleScreensaver = staticCompositionLocalOf<IdleScreensaver?> { null }
 
 /** Draws [state] over the app and runs its timer while the app is in front. */
 @Composable
@@ -156,7 +178,7 @@ internal fun BehindScreensaver(state: IdleScreensaver, content: @Composable BoxS
     val owner = rememberLifecycleOwner(
         maxLifecycle = if (state.covering) Lifecycle.State.CREATED else Lifecycle.State.RESUMED
     )
-    CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+    CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalIdleScreensaver provides state) {
         Box(
             Modifier.fillMaxSize().drawWithContent { if (!state.covering) drawContent() },
             content = content

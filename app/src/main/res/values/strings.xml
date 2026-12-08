@@ -497,5 +497,5 @@
     <string name="screensaver_lyrics_description">Lyrics in time with the music. Tracks without synced lyrics show the cover.</string>
     <string name="screensaver_visualizer_description">Bars or waves across the whole screen: the style chosen under Visualizer, or waves. Dolby and DTS audio sent straight to the receiver shows the cover.</string>
     <string name="screensaver_in_app">Also inside Aura</string>
-    <string name="screensaver_in_app_description">While music plays, Aura keeps the TV\'s own screensaver away. Turn this on to show Aura\'s after 5 minutes without the remote.</string>
+    <string name="screensaver_in_app_description">While music plays, Aura keeps the TV\'s own screensaver away. Turn this on to show Aura\'s after 5 minutes without the remote. It stays away while you follow the lyrics.</string>
 </resources>
