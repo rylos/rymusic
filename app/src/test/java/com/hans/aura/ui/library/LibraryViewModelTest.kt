@@ -351,6 +351,9 @@ class LibraryViewModelTest {
         assertEquals("IsFavoriteOrLiked,SortName" to "Descending,Descending", nextSort())
         model.onSortClick(SortMode.RANDOM)
         assertEquals("Random" to "Ascending", nextSort())
+        // The chosen sort outlives the model.
+        model.onSortClick(SortMode.TITLE)
+        assertEquals("Descending,Ascending", nextSort().second)
     }
 
     @Test
