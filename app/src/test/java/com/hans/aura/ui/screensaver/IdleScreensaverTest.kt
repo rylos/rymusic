@@ -55,7 +55,6 @@ class IdleScreensaverTest {
 
     @After
     fun disconnect() {
-        Prefs.screensaverContent = ScreensaverContent.COVER
         app.container.player.value?.teardown()
         app.container.player.value = null
     }
@@ -138,8 +137,8 @@ class IdleScreensaverTest {
 
     @Test
     fun theLyricsScreensaverMayCoverLyrics() {
-        Prefs.screensaverContent = ScreensaverContent.LYRICS
         show()
+        Prefs.screensaverContent = ScreensaverContent.LYRICS
         lyrics(true)
         idle()
         assertTrue(state.showing)
