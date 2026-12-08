@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -63,6 +64,9 @@ import kotlinx.coroutines.delay
 /** Brightest anything gets: the picture can stay up for a whole evening. */
 private const val DIM = 0.7f
 private const val VISUALIZER_DIM = 0.55f
+
+/** The title drifts in this upper part of the screen; the visualizer stays below it. */
+internal const val TITLE_BAND = 0.34f
 
 /** Ten small steps a second look continuous at this speed and leave the GPU idle in between. */
 private const val DRIFT_STEP_MS = 100L
@@ -160,16 +164,20 @@ private fun MusicFace(
                     style = style,
                     tap = app.container.audioTap,
                     isPlaying = isPlaying,
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        // The bars stand in fixed columns; the waves move by themselves.
-                        if (style == VisualizerStyle.SPECTRUM) {
-                            val sway = driftFraction(drift.longValue, DRIFT_Y_MS) - 0.5f
-                            translationX = sway * AuraSpacing.xl.toPx()
-                        }
-                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .fillMaxHeight(1f - TITLE_BAND)
+                        .graphicsLayer {
+                            // The bars stand in fixed columns; the waves move by themselves.
+                            if (style == VisualizerStyle.SPECTRUM) {
+                                val sway = driftFraction(drift.longValue, DRIFT_Y_MS) - 0.5f
+                                translationX = sway * AuraSpacing.xl.toPx()
+                            }
+                        },
                     alpha = { VISUALIZER_DIM }
                 )
-                Drifting(drift, Modifier.fillMaxHeight(0.5f)) { TrackTitle(track) }
+                Drifting(drift, Modifier.fillMaxHeight(TITLE_BAND)) { TrackTitle(track) }
             }
             ScreensaverContent.LYRICS -> Unit
         }
