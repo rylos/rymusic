@@ -35,6 +35,7 @@ import kotlinx.serialization.json.put
  *
  *   GET  /state                                 -> screen, playback, queue
  *   POST /navigate?screen=collection&itemId=…   -> 204
+ *   GET  /smart-playlists[?id=…]                 -> the playlists, or one's tracks
  *   POST /control?action=pause                  -> 204
  *   POST /input?key=down                        -> 204
  *   POST /pair/request?name=<device>            -> {"token":"…"} (after on-TV consent)
@@ -94,6 +95,9 @@ object MirrorServer {
     @Volatile private var queueIndex: Int = 0
 
     @Volatile private var player: com.hans.aura.ui.player.PlayerConnection? = null
+
+    /** Null until the app container has built the library behind it. */
+    @Volatile var smartPlaylists: SmartPlaylistFeed? = null
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -268,6 +272,16 @@ object MirrorServer {
                     }
 
                     path == "/state" -> reply(200, stateJson())
+
+                    path == "/smart-playlists" && method == "GET" -> {
+                        val feed = smartPlaylists
+                        val id = query["id"]
+                        when {
+                            feed == null -> reply(503)
+                            id == null -> reply(200, runBlocking { feed.list() }.toString())
+                            else -> runBlocking { feed.tracks(id) }.let { (code, body) -> reply(code, body) }
+                        }
+                    }
 
                     path == "/navigate" && method == "POST" -> {
                         request(query["screen"] ?: "home", query["itemId"])

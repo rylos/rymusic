@@ -112,6 +112,25 @@ Root navigation replaces the stack; detail routes resolve an item before opening
 204 acknowledges enqueueing navigation, not proof that a screen opened; unknown routes
 or missing items can be ignored downstream.
 
+### Smart playlists
+
+```text
+GET /smart-playlists
+  {"playlists":[{"id":"smart:favorites","name":"Favourites",
+                 "covers":[{"itemId":"…","tag":"…"}]}]}
+GET /smart-playlists?id=smart:favorites
+  {"id":"smart:favorites","name":"Favourites",
+   "tracks":[{"id":"…","title":"Vanessa","artist":"…"}]}
+```
+
+They exist only in Aura, for the profile signed in on the TV. The list is empty while the
+library index is off. `covers` holds up to four Jellyfin images
+(`/Items/{itemId}/Images/Primary?tag={tag}`). The rules are evaluated on every request, so
+a random playlist comes back in a new order each time. Track ids are Jellyfin ids: play them
+with `PlayNow`. `/navigate?screen=collection&itemId=smart:…` opens the playlist on the TV.
+An unknown id returns 404, an index that cannot answer yet 503. Older Aura versions return
+404 for the list itself.
+
 ### Transport and input
 
 ```text
