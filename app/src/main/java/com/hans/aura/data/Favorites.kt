@@ -151,7 +151,9 @@ object Favorites {
         fun isLikedAtmosKey(key: String) = key.substringBefore('#').endsWith(":fav")
         fun isAffectedPage(key: String): Boolean =
             key.startsWith("lib_tracks:$userId:") || key.startsWith("lib_liked:$userId:") ||
-                (item is Playlist && key.startsWith(LibraryCache.tabKeyPrefix("Playlists", userId))) ||
+                (item is Playlist && key.startsWith(LibraryCache.tabKeyPrefix("Playlists", userId)) &&
+                    // A random order does not depend on favorites and cannot be read again.
+                    ":Random:" !in key) ||
                 (key.startsWith("lib_atmos_tracks:$userId:") && isLikedAtmosKey(key))
 
         LibraryCache.evictWhere { key ->

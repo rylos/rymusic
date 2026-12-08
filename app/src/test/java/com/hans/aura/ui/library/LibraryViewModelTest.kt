@@ -363,13 +363,16 @@ class LibraryViewModelTest {
             val a = JellyfinItem(id = "a", type = "Playlist")
             val b = JellyfinItem(id = "b", type = "Playlist")
             val key = "lib_playlists:$userId:SortName:false"
+            val randomKey = "lib_playlists:$userId:Random:false"
             PagedLibrary.put(key, listOf(a, b), total = 2)
+            PagedLibrary.put(randomKey, listOf(b, a), total = 2)
             val model = model("Playlists")
             assertEquals(listOf("a", "b"), model.state.value.items.map { it.id })
 
             server.enqueue(MockResponse().setBody("""{"IsFavorite":true}"""))
             assertEquals(true, Favorites.toggle(app.jellyfin.api, userId, model.state.value.items[1]))
             assertNull(PagedLibrary.get(key))
+            assertEquals("a shuffle stays as it was drawn", listOf(b, a), PagedLibrary.get(randomKey)?.items)
             assertEquals(listOf("a", "b"), model.state.value.items.map { it.id })
 
             model.refreshIfEvicted()
