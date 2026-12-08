@@ -33,7 +33,7 @@ internal fun LibraryIndexSetting(app: AuraApp) {
     ) {
         on = !on
         Prefs.libraryIndex = on
-        if (on) index.refresh() else index.reset()
+        if (on) index.refresh() else index.switchedOff()
     }
 }
 
