@@ -804,6 +804,65 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun `an edit of rows the server has in another order is refused and reads the playlist again`() = runBlocking {
+        MockWebServer().use { web ->
+            listOf("a", "b", "c", "d").forEach { server.track(it) }
+            server.playlist("p", "b", "a", "c", "a", "d")
+            sync()
+            val media = repository(web, index)
+            val writes = mutableListOf<String>()
+            web.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    if (request.method != "GET") writes += "${request.method} ${request.path}"
+                    val rows = server.playlists.getValue("p").mapIndexed { i, id ->
+                        """{"Id":"$id","Name":"$id","Type":"Audio","PlaylistItemId":"p-$i"}"""
+                    }
+                    return MockResponse().setBody("""{"Items":[${rows.joinToString(",")}],"TotalRecordCount":${rows.size}}""")
+                }
+            }
+            suspend fun shown() = media.playlistItems("p").map { it.id }
+            suspend fun refused(edit: suspend () -> Unit) {
+                // From the index, not from the read that follows an edit.
+                withTimeout(5_000) { while (index.playlistItems("p") == null) delay(10) }
+                assertEquals(server.playlists["p"], shown())
+                server.playlists["p"]!!.add(0, "a")
+                val error = runCatching { edit() }.exceptionOrNull()
+                assertEquals(PlaylistEditOutcome.UNKNOWN, (error as PlaylistEditException).outcome)
+                assertEquals(emptyList<String>(), writes)
+                assertEquals(server.playlists["p"], shown())
+            }
+            // The second "a" on screen is the server's third.
+            refused { media.removeFromPlaylist("p", "a", 1) }
+            refused { media.movePlaylistItemToVisibleIndex("p", "c", 0) }
+
+            withTimeout(5_000) { while (index.playlistItems("p") == null) delay(10) }
+            shown()
+            media.movePlaylistItemToVisibleIndex("p", "c", 0)
+            assertEquals("an unchanged playlist is still edited", 1, writes.size)
+        }
+    }
+
+    @Test
+    fun `switching off drops the lists the index filled`() = runBlocking {
+        MockWebServer().use { web ->
+            repeat(30) { server.track("t$it") }
+            sync()
+            val media = repository(web, index)
+            val keys = listOf("SortName", "Random").associateWith { "lib_tracks:anna:$it:false" }
+            keys.forEach { (sort, key) -> media.libraryPage(key, "Tracks", sort, false, false, false, null, 0, 10, true) }
+            assertTrue(keys.values.all { media.hasCachedPage(it) })
+            val revision = index.revision.value
+            enabled = false
+            index.switchedOff()
+            assertTrue(index.revision.value > revision)
+            assertTrue(keys.values.none { media.hasCachedPage(it) })
+            assertEquals(listOf("from-server"), media.libraryPage(
+                keys.getValue("SortName"), "Tracks", "SortName", false, false, false, null, 0, 10, false
+            ).items.map { it.id })
+        }
+    }
+
+    @Test
     fun `a broken database falls back to the server`() = runBlocking {
         MockWebServer().use { web ->
             server.track("a")

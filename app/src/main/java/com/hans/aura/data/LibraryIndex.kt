@@ -55,7 +55,7 @@ class LibraryIndex(
     val status = _status.asStateFlow()
 
     private val _revision = MutableStateFlow(0L)
-    /** Bumped when a sync changed what the lists show. */
+    /** Bumped when a sync, or switching the index off, changed what the lists show. */
     val revision = _revision.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + writer)
@@ -154,6 +154,18 @@ class LibraryIndex(
                 .onFailure { AuraLog.w(AuraTag.INDEX, "library index clear failed: ${it.message}") }
         }
     }
+
+    /**
+     * The setting was turned off. Lists already shown go too: their next page comes from the
+     * server, whose offsets need not match. Random ones cannot be continued there at all.
+     */
+    fun switchedOff() {
+        reset()
+        _revision.update { it + 1 }
+        PagedLibrary.evictWhere { it.startsWith("lib_") }
+    }
+
+    internal fun isOn(): Boolean = enabled()
 
     /** True when the lists are answered locally right now. */
     suspend fun isReady(): Boolean = read { true } == true
