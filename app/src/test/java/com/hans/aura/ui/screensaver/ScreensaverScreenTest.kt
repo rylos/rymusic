@@ -1,5 +1,6 @@
 package com.hans.aura.ui.screensaver
 
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.hans.aura.AuraApp
@@ -161,6 +163,22 @@ class ScreensaverScreenTest {
             compose.onAllNodesWithText("Other").assertCountEquals(1)
         } finally {
             MusicSources.install(original)
+        }
+    }
+
+    @Test
+    fun aLongTitleStaysAboveTheVisualizer() {
+        val title = "A title that is long enough to need two lines ".repeat(3)
+        app.connectPlayer(Fixtures.domainTrack(title), playing = true)
+        Prefs.screensaverContent = ScreensaverContent.VISUALIZER
+        show()
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        // A whole period of the vertical drift, down and up again.
+        repeat(10) {
+            val bottom = compose.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.bottom
+            assertTrue("$bottom", bottom <= screen.height * TITLE_BAND)
+            SystemClock.sleep(DRIFT_Y_MS / 10)
+            settle()
         }
     }
 
