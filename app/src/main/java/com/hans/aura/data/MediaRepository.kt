@@ -6,6 +6,7 @@ import com.hans.aura.model.MediaItem
 import com.hans.aura.model.MediaPage
 import com.hans.aura.model.Playlist
 import com.hans.aura.model.Track
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +73,7 @@ class MediaRepository(
                 require(itemId.isNotBlank()) { "Missing playlist item id" }
                 require(occurrence >= 0) { "Invalid playlist occurrence" }
                 val items = api().getPlaylistItems(playlistId, checkNotNull(userId()) { "Not signed in" }).items
+                checkShownOrder(playlistId, items)
                 val matches = items.indices.filter { items[it].id == itemId }
                 val index = checkNotNull(matches.getOrNull(occurrence)) { "Playlist entry no longer exists" }
                 if (matches.size == 1) {
@@ -88,6 +90,8 @@ class MediaRepository(
                 }
             } catch (c: CancellationException) {
                 throw c
+            } catch (e: PlaylistEditException) {
+                throw e
             } catch (t: Throwable) {
                 throw PlaylistEditException(PlaylistEditOutcome.FAILED, t)
             }
@@ -117,7 +121,25 @@ class MediaRepository(
         }
     }
 
+    /**
+     * Row orders the index answered with. They can be older than the server's, and an edit
+     * names its row by position: [checkShownOrder] keeps it from hitting another one.
+     */
+    private val indexedOrders = ConcurrentHashMap<String, List<String>>()
+
+    /** Call inside the write gate with a fresh server read; a refused edit makes the screen read again. */
+    private fun checkShownOrder(playlistId: String, items: List<JellyfinItem>) {
+        val shown = indexedOrders[playlistId] ?: return
+        if (shown == items.filter { it.type == "Audio" }.map { it.id }) return
+        evictPlaylistLists(playlistId)
+        // UNKNOWN although nothing was written: it is the outcome that reloads the list.
+        throw PlaylistEditException(
+            PlaylistEditOutcome.UNKNOWN, IllegalStateException("The playlist was changed elsewhere")
+        )
+    }
+
     private fun evictPlaylistLists(playlistId: String) {
+        indexedOrders.remove(playlistId)
         LibraryCache.evict("col:$playlistId")
         LibraryCache.clearDiskLists()
         index()?.playlistChanged(playlistId)
@@ -449,9 +471,10 @@ class MediaRepository(
         val revision = index?.revision?.value
         val favoriteWrites = index?.favoriteWrites
         var indexed = false
-        // A like stored during the read evicted this list before it was put there.
+        // A like stored during the read, or the index being switched off, evicted this list
+        // before it was put there.
         fun dropIfOutdated() {
-            if (indexed && favoriteWrites != index?.favoriteWrites) PagedLibrary.evictWhere { it.startsWith(key) }
+            if (indexed && (favoriteWrites != index?.favoriteWrites || index?.isOn() == false)) PagedLibrary.evictWhere { it.startsWith(key) }
         }
         suspend fun fetchPage(offset: Int): ItemsResponse = index
             ?.libraryPage(kind, sortBy, desc, likedOnly, atmos, letter, offset, limit)
@@ -613,7 +636,8 @@ class MediaRepository(
     internal suspend fun rawPlaylistItems(playlistId: String): List<JellyfinItem> = withContext(Dispatchers.IO) {
         val uid = checkNotNull(userId()) { "Not signed in" }
         if (SmartPlaylists.isSmart(playlistId)) return@withContext smartTracks(playlistId)
-        index()?.playlistItems(playlistId) ?: api().getPlaylistItems(playlistId, uid).items
+        index()?.playlistItems(playlistId)?.also { rows -> indexedOrders[playlistId] = rows.map { it.id } }
+            ?: api().getPlaylistItems(playlistId, uid).items.also { indexedOrders.remove(playlistId) }
     }
 
     suspend fun playlistItems(playlistId: String): List<Track> = rawPlaylistItems(playlistId).toTracks()
@@ -657,6 +681,7 @@ class MediaRepository(
             require(itemId.isNotBlank()) { "Missing playlist item id" }
             require(visibleIndex >= 0) { "Invalid playlist row" }
             val items = api().getPlaylistItems(playlistId, checkNotNull(userId()) { "Not signed in" }).items
+            checkShownOrder(playlistId, items)
             val serverIndex = checkNotNull(
                 items.withIndex().filter { it.value.type == "Audio" }.getOrNull(visibleIndex)
             ) { "Playlist row no longer exists" }.index
