@@ -26,6 +26,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.hans.aura.AuraApp
 import com.hans.aura.data.Fixtures
 import com.hans.aura.data.Prefs
+import com.hans.aura.data.ScreensaverContent
 import com.hans.aura.ui.player.PlayerConnection
 import com.hans.aura.ui.theme.AuraTheme
 import org.junit.After
@@ -54,6 +55,7 @@ class IdleScreensaverTest {
 
     @After
     fun disconnect() {
+        Prefs.screensaverContent = ScreensaverContent.COVER
         app.container.player.value?.teardown()
         app.container.player.value = null
     }
@@ -113,6 +115,39 @@ class IdleScreensaverTest {
         }
         advance(1_000)
         assertTrue(state.showing)
+    }
+
+    @Test
+    fun lyricsOnScreenStayUncovered() {
+        show()
+        lyrics(true)
+        idle()
+        assertFalse(state.showing)
+        lyrics(false)
+        advance(5_000)
+        assertFalse("the next track's lyrics may still be loading", state.showing)
+        lyrics(true)
+        advance(IdleScreensaver.LYRICS_GAP_MS)
+        assertFalse(state.showing)
+        lyrics(false)
+        advance(IdleScreensaver.LYRICS_GAP_MS + 1_000)
+        assertTrue("a track without lyrics", state.showing)
+        lyrics(true)
+        assertFalse("a track with lyrics started underneath", state.showing)
+    }
+
+    @Test
+    fun theLyricsScreensaverMayCoverLyrics() {
+        Prefs.screensaverContent = ScreensaverContent.LYRICS
+        show()
+        lyrics(true)
+        idle()
+        assertTrue(state.showing)
+    }
+
+    private fun lyrics(onScreen: Boolean) {
+        compose.runOnUiThread { state.lyricsOnScreen = onScreen }
+        advance(100)
     }
 
     @Test

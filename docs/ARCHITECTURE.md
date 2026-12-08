@@ -497,7 +497,8 @@ when nothing plays. It has two hosts, because neither covers both cases:
   the app after 5 minutes without a key while music plays. `KeepScreenOnWhilePlaying` sets
   `FLAG_KEEP_SCREEN_ON`, and Android starts no dream while a visible window holds it. The flag
   stays on purpose: a dreaming device still goes to sleep after its sleep timeout, whatever
-  wake locks are held, and that would end the music.
+  wake locks are held, and that would end the music. Now Playing sets `lyricsOnScreen`, which
+  keeps it away while the current track's lyrics are up, unless it would show lyrics itself.
 
 Rules:
 
