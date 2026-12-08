@@ -19,6 +19,7 @@ import com.hans.aura.data.PlaylistWrites
 import com.hans.aura.data.Prefs
 import com.hans.aura.data.SmartPlaylists
 import com.hans.aura.remote.MirrorServer
+import com.hans.aura.remote.SmartPlaylistFeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -206,6 +207,7 @@ class AppContainer(context: Context) {
                 recent = appContext.getString(R.string.smart_ready_recent)
             )
         }
+        MirrorServer.smartPlaylists = SmartPlaylistFeed(smartPlaylists, libraryIndex)
         media = MediaRepository(jellyfin, { jellyfin.auth.session }, playlistWrites, libraryIndex, smartPlaylists)
         source = BackendFactory.create(jellyfin, media)
         // Hand the same instance to the call sites that live outside this graph
