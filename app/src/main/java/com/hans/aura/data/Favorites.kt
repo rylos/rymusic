@@ -141,7 +141,8 @@ object Favorites {
      *
      * Keys (verified against the call sites): "home_recent:<userId>",
      * "col:<albumId>" for the album tracklist, and the library tab keys
-     * for Tracks and Liked, including hydrated Atmos favorites. Each list can
+     * for Tracks and Liked, including hydrated Atmos favorites. A playlist
+     * changes the Playlists tab, which lists favorites first. Each list can
      * be cached under multiple sorts and library selections.
      */
     private fun evictCaches(userId: String, item: MediaItem) {
@@ -150,6 +151,7 @@ object Favorites {
         fun isLikedAtmosKey(key: String) = key.substringBefore('#').endsWith(":fav")
         fun isAffectedPage(key: String): Boolean =
             key.startsWith("lib_tracks:$userId:") || key.startsWith("lib_liked:$userId:") ||
+                (item is Playlist && key.startsWith(LibraryCache.tabKeyPrefix("Playlists", userId))) ||
                 (key.startsWith("lib_atmos_tracks:$userId:") && isLikedAtmosKey(key))
 
         LibraryCache.evictWhere { key ->

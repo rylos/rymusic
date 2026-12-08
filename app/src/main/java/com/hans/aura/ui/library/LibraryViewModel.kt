@@ -152,9 +152,10 @@ class LibraryViewModel(
 
     fun retry() = reload()
 
-    fun refreshLikedIfEvicted() {
+    /** Liked and Playlists depend on favorites: reads them again after one changed. */
+    fun refreshIfEvicted() {
         val current = _state.value
-        if (!current.likedOnly || !current.initialized || current.loading ||
+        if (!(current.likedOnly || kind == "Playlists") || !current.initialized || current.loading ||
             current.error != null || app.container.media.hasCachedPage(current.cacheKey)
         ) return
 

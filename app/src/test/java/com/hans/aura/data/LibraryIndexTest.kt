@@ -600,6 +600,18 @@ class LibraryIndexTest {
     }
 
     @Test
+    fun `favorite playlists come first in either direction`() = runBlocking {
+        server.track("t")
+        listOf("a", "b", "c").forEach { server.playlist(it, "t") }
+        server.userData("b") { it.copy(isFavorite = true) }
+        sync()
+        assertEquals(listOf("b", "a", "c"), ids("Playlists"))
+        assertEquals(listOf("b", "c", "a"), ids("Playlists", desc = true))
+        index.setFavorite("c", true)
+        assertEquals(listOf("b", "c", "a"), ids("Playlists"))
+    }
+
+    @Test
     fun `hidden libraries are neither read nor served`() = runBlocking {
         Prefs.knownLibraries = listOf(LibraryRef("music", "Music", "music"), LibraryRef("kids", "Kids", "music"))
         server.track("a", library = "music")

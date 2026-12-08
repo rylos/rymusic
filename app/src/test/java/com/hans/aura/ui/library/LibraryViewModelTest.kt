@@ -332,9 +332,48 @@ class LibraryViewModelTest {
             assertNull(PagedLibrary.get(key))
 
             server.enqueue(MockResponse().setBody("""{"Items":[],"TotalRecordCount":0}"""))
-            model.refreshLikedIfEvicted()
+            model.refreshIfEvicted()
             val refreshed = withTimeout(5000) { model.state.first { !it.loading && it.total == 0 } }
             assertTrue(refreshed.items.isEmpty())
+        }
+    }
+
+    @Test
+    fun `playlists list favorites first in either direction, except at random`() = runBlocking {
+        val model = model("Playlists")
+        suspend fun nextSort(): Pair<String, String> {
+            val query = withTimeout(5000) { queries.receive() }
+            withTimeout(5000) { requests.receive() }.complete(ItemsResponse())
+            return query.sortBy to query.sortOrder
+        }
+        assertEquals("IsFavoriteOrLiked,SortName" to "Descending,Ascending", nextSort())
+        model.onSortClick(SortMode.TITLE)
+        assertEquals("IsFavoriteOrLiked,SortName" to "Descending,Descending", nextSort())
+        model.onSortClick(SortMode.RANDOM)
+        assertEquals("Random" to "Ascending", nextSort())
+    }
+
+    @Test
+    fun `returning to Playlists after a favorite change fetches the new order`() = runBlocking {
+        MockWebServer().use { server ->
+            val userId = server.signIn()
+            val a = JellyfinItem(id = "a", type = "Playlist")
+            val b = JellyfinItem(id = "b", type = "Playlist")
+            val key = "lib_playlists:$userId:SortName:false"
+            PagedLibrary.put(key, listOf(a, b), total = 2)
+            val model = model("Playlists")
+            assertEquals(listOf("a", "b"), model.state.value.items.map { it.id })
+
+            server.enqueue(MockResponse().setBody("""{"IsFavorite":true}"""))
+            assertEquals(true, Favorites.toggle(app.jellyfin.api, userId, model.state.value.items[1]))
+            assertNull(PagedLibrary.get(key))
+            assertEquals(listOf("a", "b"), model.state.value.items.map { it.id })
+
+            model.refreshIfEvicted()
+            withTimeout(5000) { requests.receive() }
+                .complete(ItemsResponse(items = listOf(b, a), totalRecordCount = 2))
+            val refreshed = withTimeout(5000) { model.state.first { !it.loading } }
+            assertEquals(listOf("b", "a"), refreshed.items.map { it.id })
         }
     }
 
@@ -349,7 +388,7 @@ class LibraryViewModelTest {
             assertEquals(tracks.toDomainItems(), model.state.value.items)
 
             PagedLibrary.evictWhere { it == key }
-            model.refreshLikedIfEvicted()
+            model.refreshIfEvicted()
             assertEquals(tracks.toDomainItems(), model.state.value.items)
             val request = server.takeRequest(5, TimeUnit.SECONDS)?.requestUrl
             assertEquals("0", request?.queryParameter("StartIndex"))
