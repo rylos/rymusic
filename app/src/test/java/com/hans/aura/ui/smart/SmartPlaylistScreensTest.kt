@@ -111,6 +111,19 @@ class SmartPlaylistScreensTest {
     }
 
     @Test
+    fun favoritesStandBeforeSmartPlaylistsAndTheRestAfter() {
+        PagedLibrary.put("lib_playlists:${session.userId}:SortName:false", listOf(
+            JellyfinItem(id = "fav", name = "My favorite", type = "Playlist", userData = com.hans.aura.data.UserData(isFavorite = true)),
+            JellyfinItem(id = "server", name = "From the server", type = "Playlist")
+        ), total = 2)
+        library()
+        compose.waitForIdle()
+        fun place(name: String) = compose.onNodeWithText(name).fetchSemanticsNode().boundsInRoot.let { it.top * 10_000 + it.left }
+        val places = listOf("My favorite", "Favourites shuffle", "From the server").map(::place)
+        assertEquals(places.sorted(), places)
+    }
+
+    @Test
     fun withoutTheIndexOnlyTheOfferIsThere() {
         Prefs.libraryIndex = false
         library()

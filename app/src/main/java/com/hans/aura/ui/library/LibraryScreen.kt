@@ -112,8 +112,13 @@ internal fun LibraryScreen(
     val state by viewModel.state.collectAsState()
     val smartCapable = kind == "Playlists" && !likedOnly && app.container.source.id == "jellyfin"
     val smartPlaylists = rememberSmartPlaylists(app, enabled = smartCapable)
-    // Smart playlists lead the server's own; sorting and paging concern only the latter.
-    val items = if (smartPlaylists.isEmpty()) state.items else smartPlaylists + state.items
+    // Smart playlists come after the favorites and before the rest; sorting and paging concern
+    // only the server's own. A card toggled here moves when the list is read again.
+    val items = if (smartPlaylists.isEmpty()) state.items else {
+        val favorites = if (state.sort == SortMode.RANDOM) emptyList()
+            else state.items.takeWhile { (it as? com.hans.aura.model.Playlist)?.isFavorite == true }
+        favorites + smartPlaylists + state.items.drop(favorites.size)
+    }
     val hasMoreItems = state.items.size < state.total
     val tracks = items.filterIsInstance<Track>()
     val current by player.current.collectAsState()
