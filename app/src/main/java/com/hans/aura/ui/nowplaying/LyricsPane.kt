@@ -241,17 +241,20 @@ fun LyricsPane(
     }
 
     // +offset = the highlighted line is one step EARLIER than the audio clock.
-    val effectivePosition: () -> Long = remember(playback, offset) {
-        { (playback.value + offset.value).coerceAtLeast(0L) }
+    val globalOffsetMs = remember { Prefs.lyricsGlobalOffsetMs }
+    val effectivePosition: () -> Long = remember(playback, offset, globalOffsetMs) {
+        { LyricsTiming.highlightPosition(playback.value, offset.value + globalOffsetMs) }
     }
     val breaks = remember(lines) { lyricBreaks(lines.orEmpty()) }
     val cursor by rememberLyricCursor(lines, breaks, effectivePosition)
     val (currentLineIndex, activeBreak, overlappingLines, pendingLine) = cursor
     val rows = remember(lines, breaks) { lyricRows(lines.orEmpty().size, breaks) }
-    // During a break the dots take the current line's anchor slot.
-    val followRow = activeBreak?.let { rows.indexOf(LyricRow.Break(it)) }
-        ?: pendingLine?.let { rows.indexOf(LyricRow.Line(it)) }
-        ?: rows.indexOf(LyricRow.Line(currentLineIndex.coerceAtLeast(0)))
+    // The list starts moving before the line is due, so it is in place when it lights up.
+    val scrollPosition: () -> Long = remember(effectivePosition) {
+        { effectivePosition() + LyricsTiming.SCROLL_LEAD_MS }
+    }
+    val scrollCursor by rememberLyricCursor(lines, breaks, scrollPosition)
+    val followRow = followRow(rows, scrollCursor)
     // Anchor about three standard line heights from the top; wrapped lyrics
     // and adlibs can take up more of the space above the current line.
     val anchorOffsetPx = with(LocalDensity.current) { (3 * AuraSizes.lyricLinePitch.value).dp.roundToPx() }
@@ -658,7 +661,7 @@ private fun LyricsTrackCard(app: AuraApp, item: Track) {
     }
 }
 
-private sealed interface LyricRow {
+internal sealed interface LyricRow {
     data class Line(val index: Int) : LyricRow
     data class Break(val gap: LyricBreak) : LyricRow
 }
@@ -697,8 +700,30 @@ internal fun rememberLyricCursor(
     }
 }
 
+/** When the lyrics react to the audio clock. */
+internal object LyricsTiming {
+    /**
+     * A line lights up this much before its stamp. Drawing the next frame and fading
+     * the colour in take about this long, so the change lands on the sung word.
+     */
+    const val HIGHLIGHT_LEAD_MS = 150L
+
+    /** The list starts scrolling this much before a line lights up: the scroll animation takes about as long. */
+    const val SCROLL_LEAD_MS = 600L
+
+    /** The clock the highlight follows: playback, the timing corrections and the lead. */
+    fun highlightPosition(playbackMs: Long, offsetMs: Long): Long =
+        (playbackMs + offsetMs + HIGHLIGHT_LEAD_MS).coerceAtLeast(0L)
+}
+
+/** The row the list keeps at its anchor. During a break the dots take the current line's slot. */
+internal fun followRow(rows: List<LyricRow>, cursor: LyricCursor): Int =
+    cursor.activeBreak?.let { rows.indexOf(LyricRow.Break(it)) }
+        ?: cursor.pendingLine?.let { rows.indexOf(LyricRow.Line(it)) }
+        ?: rows.indexOf(LyricRow.Line(cursor.lineIndex.coerceAtLeast(0)))
+
 /** Lines in order, each break slotted in right after the line it follows. */
-private fun lyricRows(lineCount: Int, breaks: List<LyricBreak>): List<LyricRow> {
+internal fun lyricRows(lineCount: Int, breaks: List<LyricBreak>): List<LyricRow> {
     val after = breaks.associateBy { it.afterLine }
     return buildList {
         after[-1]?.let { add(LyricRow.Break(it)) }

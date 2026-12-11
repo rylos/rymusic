@@ -32,6 +32,17 @@ class PrefsTest {
     // ---- resume points -----------------------------------------------------
 
     @Test
+    fun theLyricsTimingForEveryTrackIsKeptWithinBounds() {
+        assertEquals(0L, Prefs.lyricsGlobalOffsetMs)
+        Prefs.lyricsGlobalOffsetMs = 300L
+        assertEquals(300L, Prefs.lyricsGlobalOffsetMs)
+        Prefs.lyricsGlobalOffsetMs = -99_000L
+        assertEquals(-Prefs.LYRICS_GLOBAL_OFFSET_MAX_MS, Prefs.lyricsGlobalOffsetMs)
+        Prefs.lyricsGlobalOffsetMs = 0L
+        assertEquals(0L, Prefs.lyricsGlobalOffsetMs)
+    }
+
+    @Test
     fun `switching Jellyfin profiles does not share a track bookmark`() {
         val auth = AuthStore(ApplicationProvider.getApplicationContext())
         val sam = alex.copy(userId = "sam", userName = "Sam", accessToken = "token-b")

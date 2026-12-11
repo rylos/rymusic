@@ -25,6 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -339,6 +344,8 @@ fun SettingsScreen(
                         android.util.Log.i("AURA_LYRICS", "web fallback=$webLyrics")
                     }
                 )
+                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                LyricsTimingRow()
                 androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
             }
 
@@ -527,6 +534,66 @@ private fun SleepTimerRow(player: com.hans.aura.ui.player.PlayerConnection) {
             else player.startSleepTimer(presets[step - 1] * 60)
         }
     )
+}
+
+/**
+ * One timing correction for the lyrics of every track. LEFT and RIGHT change it in
+ * small steps, OK puts it back to zero. A positive value shows the lyrics earlier.
+ */
+@Composable
+private fun LyricsTimingRow() {
+    var offsetMs by remember { mutableStateOf(Prefs.lyricsGlobalOffsetMs) }
+    fun set(value: Long) {
+        Prefs.lyricsGlobalOffsetMs = value
+        offsetMs = Prefs.lyricsGlobalOffsetMs
+        android.util.Log.i("AURA_LYRICS", "global offset ms=$offsetMs")
+    }
+    val value = if (offsetMs == 0L) "In sync" else when {
+        offsetMs > 0 -> String.format(java.util.Locale.US, "%.2f s earlier", offsetMs / 1000.0)
+        else -> String.format(java.util.Locale.US, "%.2f s later", -offsetMs / 1000.0)
+    }
+    Box(
+        Modifier.onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            val step = Prefs.LYRICS_GLOBAL_OFFSET_STEP_MS
+            when (event.key) {
+                Key.DirectionRight -> { set(offsetMs + step); true }
+                Key.DirectionLeft -> { set(offsetMs - step); true }
+                else -> false
+            }
+        }
+    ) {
+        SettingsValueRow(
+            title = "Lyrics timing: $value",
+            subtitle = "For every track. LEFT shows the lyrics later, RIGHT earlier, OK resets. " +
+                "Use it when the sound system delays the audio.",
+            onClick = { set(0L) }
+        )
+    }
+}
+
+/** A row that shows its value in the title and has no switch. */
+@Composable
+private fun SettingsValueRow(title: String, subtitle: String, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = AuraShapes.control
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .background(if (focused) SurfaceHigh else Color.Transparent, shape)
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) FocusOutline else Border,
+                shape = shape
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .clickable { onClick() }
+            .padding(horizontal = 18.dp, vertical = 10.dp)
+    ) {
+        androidx.tv.material3.Text(title, fontSize = 16.sp, color = TextPrimary)
+        androidx.tv.material3.Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+    }
 }
 
 /**
