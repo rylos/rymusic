@@ -41,6 +41,7 @@ import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.MaterialTheme
 import com.hans.aura.AuraApp
 import com.hans.aura.R
+import com.hans.aura.ui.common.textLocale
 import com.hans.aura.data.LibraryCache
 import com.hans.aura.data.LibraryFilter
 import com.hans.aura.data.LibraryRef
@@ -548,9 +549,11 @@ private fun LyricsTimingRow() {
         offsetMs = Prefs.lyricsGlobalOffsetMs
         android.util.Log.i("AURA_LYRICS", "global offset ms=$offsetMs")
     }
-    val value = if (offsetMs == 0L) "In sync" else when {
-        offsetMs > 0 -> String.format(java.util.Locale.US, "%.2f s earlier", offsetMs / 1000.0)
-        else -> String.format(java.util.Locale.US, "%.2f s later", -offsetMs / 1000.0)
+    val seconds = String.format(androidx.compose.ui.platform.LocalResources.current.textLocale(), "%.2f", kotlin.math.abs(offsetMs) / 1000.0)
+    val value = when {
+        offsetMs == 0L -> stringResource(R.string.settings_lyrics_timing_zero)
+        offsetMs > 0 -> stringResource(R.string.settings_lyrics_timing_earlier, seconds)
+        else -> stringResource(R.string.settings_lyrics_timing_later, seconds)
     }
     Box(
         Modifier.onPreviewKeyEvent { event ->
@@ -564,9 +567,8 @@ private fun LyricsTimingRow() {
         }
     ) {
         SettingsValueRow(
-            title = "Lyrics timing: $value",
-            subtitle = "For every track. LEFT shows the lyrics later, RIGHT earlier, OK resets. " +
-                "Use it when the sound system delays the audio.",
+            title = stringResource(R.string.settings_lyrics_timing_title, value),
+            subtitle = stringResource(R.string.settings_lyrics_timing_note),
             onClick = { set(0L) }
         )
     }

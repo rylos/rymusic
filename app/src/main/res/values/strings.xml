@@ -498,4 +498,11 @@
     <string name="screensaver_visualizer_description">Bars or waves across the whole screen: the style chosen under Visualizer, or waves. Dolby and DTS audio sent straight to the receiver shows the cover.</string>
     <string name="screensaver_in_app">Also inside Aura</string>
     <string name="screensaver_in_app_description">While music plays, Aura keeps the TV\'s own screensaver away. Turn this on to show Aura\'s after 5 minutes without the remote. It stays away while you follow the lyrics.</string>
+    <!-- %1$s is the timing, e.g. "0.30 s earlier" -->
+    <string name="settings_lyrics_timing_title">Lyrics timing: %1$s</string>
+    <string name="settings_lyrics_timing_zero">in sync</string>
+    <!-- %1$s is a number of seconds -->
+    <string name="settings_lyrics_timing_earlier">%1$s s earlier</string>
+    <string name="settings_lyrics_timing_later">%1$s s later</string>
+    <string name="settings_lyrics_timing_note">For every track. LEFT shows the lyrics later, RIGHT earlier, OK resets. Use it when the sound system delays the audio.</string>
 </resources>

@@ -488,4 +488,9 @@
     <string name="screensaver_visualizer_description">Barre o onde a tutto schermo: lo stile scelto in Visualizzatore, altrimenti le onde. Con l\'audio Dolby e DTS inviato direttamente al ricevitore compare la copertina.</string>
     <string name="screensaver_in_app">Anche dentro Aura</string>
     <string name="screensaver_in_app_description">Durante la riproduzione Aura impedisce l\'avvio del salvaschermo della TV. Attiva questa opzione per mostrare quello di Aura dopo 5 minuti senza usare il telecomando. Non compare mentre segui il testo.</string>
+    <string name="settings_lyrics_timing_title">Tempo dei testi: %1$s</string>
+    <string name="settings_lyrics_timing_zero">a tempo</string>
+    <string name="settings_lyrics_timing_earlier">%1$s s prima</string>
+    <string name="settings_lyrics_timing_later">%1$s s dopo</string>
+    <string name="settings_lyrics_timing_note">Vale per tutti i brani. SINISTRA mostra i testi più tardi, DESTRA prima, OK azzera. Serve quando l\'impianto audio ritarda il suono.</string>
 </resources>
